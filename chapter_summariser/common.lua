@@ -149,6 +149,26 @@ local function findSafeChunkEnd(text, start_pos, max_bytes)
     return end_pos
 end
 
+-- Split text into consecutive sections of at most max_bytes, breaking at a
+-- paragraph or word boundary where possible. Whitespace between sections is
+-- dropped. With skip_blank, whitespace-only sections are left out.
+-- Returns nil if the text cannot be divided safely.
+local function splitIntoSections(text, max_bytes, skip_blank)
+    local sections = {}
+    local start_pos = 1
+    while start_pos <= #text do
+        local end_pos = findSafeChunkEnd(text, start_pos, max_bytes)
+        if end_pos < start_pos then return nil end
+        local section = text:sub(start_pos, end_pos)
+        if not skip_blank or trimText(section) ~= "" then sections[#sections + 1] = section end
+        start_pos = end_pos + 1
+        while start_pos <= #text and text:sub(start_pos, start_pos):match("%s") do
+            start_pos = start_pos + 1
+        end
+    end
+    return sections
+end
+
 local function memoryResponseUnitId(unit_id)
     -- Prefix the opaque response key so the model cannot mistake a bare
     -- global unit number for the book's chapter number.
@@ -174,5 +194,6 @@ return {
     compactQuickNote = compactQuickNote,
     estimateInputTokens = estimateInputTokens,
     findSafeChunkEnd = findSafeChunkEnd,
+    splitIntoSections = splitIntoSections,
     memoryResponseUnitId = memoryResponseUnitId,
 }

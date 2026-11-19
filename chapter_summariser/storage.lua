@@ -20,6 +20,22 @@ function M:getAPIKey()
     return trimText(self.settings:readSetting("gemini_api_key") or "")
 end
 
+-- Returns the API key, or tells the reader to add one and returns nil.
+function M:requireAPIKey()
+    local api_key = self:getAPIKey()
+    if api_key == "" then
+        showMessage(_("Add your API key in Chapter Summariser settings, then try again."))
+        return nil
+    end
+    return api_key
+end
+
+-- The book's display title, then its file path, then the fallback text.
+function M:getBookTitle(doc, fallback)
+    return (self.ui and self.ui.doc_props and self.ui.doc_props.display_title)
+        or (doc and doc.file) or fallback or _("this book")
+end
+
 function M:getDetailedSummaryLength()
     local value = self.settings:readSetting("detailed_summary_length") or "standard"
     if value ~= "short" and value ~= "standard" and value ~= "extended" then
@@ -218,26 +234,6 @@ function M:getContiguousMemory(record, story_entries, before_index)
         }
     end
     return result
-end
-
-function M:buildStoryMemoryText(record, story_entries, through_index)
-    local lines = {}
-    local included = 0
-    for i = 1, math.max(0, through_index or 0) do
-        local story_entry = story_entries[i]
-        if not story_entry then break end
-        local stored = self:getValidMemoryChapter(record, i, story_entry)
-        if stored then
-            included = i
-            lines[#lines + 1] = "CHAPTER " .. tostring(i) .. " — " .. stored.title
-            lines[#lines + 1] = stored.memory_update
-            lines[#lines + 1] = ""
-        else
-            -- Do not display later notes beyond a gap: the memory is chronological.
-            break
-        end
-    end
-    return table.concat(lines, "\n"), included
 end
 
 function M:buildPriorBriefContext(record, story_entries, before_index)

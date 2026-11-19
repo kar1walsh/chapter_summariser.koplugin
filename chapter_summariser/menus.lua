@@ -1,6 +1,7 @@
 -- Chapter Summariser: menus, screens and gesture actions.
 -- Menu names, order and gesture handlers are unchanged from v2.0.0.
 
+local Device = require("device")
 local InputDialog = require("ui/widget/inputdialog")
 local Menu = require("ui/widget/menu")
 local TextViewer = require("ui/widget/textviewer")
@@ -242,7 +243,7 @@ function M:openQuickChapterNotes(doc, toc, story_entries)
         callback = function() UIManager:close(menu) end,
     }
 
-    local book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title) or doc.file or _("Book")
+    local book_title = self:getBookTitle(doc, _("Book"))
     menu = Menu:new{
         title = book_title .. " — " .. _("Brief Chapter Summary"),
         item_table = items,
@@ -287,7 +288,7 @@ function M:viewChapterCoverage(doc, toc, story_entries)
     lines[#lines + 1] = tostring(saved_count) .. _(" chapters have saved full recaps.")
     lines[#lines + 1] = ""
     lines[#lines + 1] = _("Brief chapter summaries are short reminders. Full recaps remain separate. The longer chronological story context is maintained automatically in the background.")
-    local book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title) or doc.file or _("Book")
+    local book_title = self:getBookTitle(doc, _("Book"))
     UIManager:show(TextViewer:new{ title = book_title .. " — " .. _("Chapter Progress List"), text = table.concat(lines, "\n") })
 end
 
@@ -432,7 +433,7 @@ function M:openChapterPicker(toc)
         title = _("Summarise A Chapter"),
         subtitle = current_chapter_subtitle,
         item_table = items,
-        width = math.floor(require("device").screen:getWidth() * 0.94),
+        width = math.floor(Device.screen:getWidth() * 0.94),
         close_callback = function() UIManager:close(menu) end,
     }
     UIManager:show(menu)
@@ -483,8 +484,7 @@ function M:onChapterSummariserPreviousChapter()
     local cache_key = self:getCacheKey(doc, previous_entry)
     local source_fingerprint = fingerprintText(chapter_text)
     local cached = self:getCachedSummary(cache_key, source_fingerprint)
-    local book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title)
-        or doc.file or _("this book")
+    local book_title = self:getBookTitle(doc)
 
     -- A valid saved recap opens immediately: no Gemini request and no extra
     -- choice menu. A stale recap is removed before the normal generation path.

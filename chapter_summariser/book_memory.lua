@@ -11,7 +11,7 @@ local trimText = common.trimText
 local fingerprintText = common.fingerprintText
 local formatSummaryForReader = common.formatSummaryForReader
 local compactQuickNote = common.compactQuickNote
-local findSafeChunkEnd = common.findSafeChunkEnd
+local splitIntoSections = common.splitIntoSections
 local memoryResponseUnitId = common.memoryResponseUnitId
 local MEMORY_BATCH_MAX_BYTES = common.MEMORY_BATCH_MAX_BYTES
 local MEMORY_SECTION_BYTES = common.MEMORY_SECTION_BYTES
@@ -138,7 +138,6 @@ function M:buildMemoryPlan(doc, toc, story_entries, target_index, target_text)
     local prior_memory = self:getContiguousMemory(record, story_entries, first_missing)
     local chapter_meta = {}
     local steps = {}
-    local request_count = 0
     local next_unit_id = 0
 
     local prior_bytes = 0
@@ -155,7 +154,6 @@ function M:buildMemoryPlan(doc, toc, story_entries, target_index, target_text)
             local unit_bytes = #unit.text
             if #current_batch > 0 and current_bytes + unit_bytes > batch_limit then
                 steps[#steps + 1] = { kind = "request", units = current_batch }
-                request_count = request_count + 1
                 current_batch, current_bytes = {}, 0
             end
             current_batch[#current_batch + 1] = unit
@@ -163,7 +161,6 @@ function M:buildMemoryPlan(doc, toc, story_entries, target_index, target_text)
         end
         if #current_batch > 0 then
             steps[#steps + 1] = { kind = "request", units = current_batch }
-            request_count = request_count + 1
         end
     end
 
@@ -222,18 +219,9 @@ function M:buildMemoryPlan(doc, toc, story_entries, target_index, target_text)
                 return nil, _("No readable text was found for ") .. story_entry.title .. _(". Nothing was sent.")
             end
 
-            local section_ranges = {}
-            local start_pos = 1
-            while start_pos <= #chapter_text do
-                local end_pos = findSafeChunkEnd(chapter_text, start_pos, MEMORY_SECTION_BYTES)
-                if end_pos < start_pos then
-                    return nil, _("Could not divide ") .. story_entry.title .. _(" safely. Nothing was sent.")
-                end
-                section_ranges[#section_ranges + 1] = chapter_text:sub(start_pos, end_pos)
-                start_pos = end_pos + 1
-                while start_pos <= #chapter_text and chapter_text:sub(start_pos, start_pos):match("%s") do
-                    start_pos = start_pos + 1
-                end
+            local section_ranges = splitIntoSections(chapter_text, MEMORY_SECTION_BYTES, false)
+            if not section_ranges then
+                return nil, _("Could not divide ") .. story_entry.title .. _(" safely. Nothing was sent.")
             end
 
             chapter_meta[chapter_index] = {
@@ -269,8 +257,6 @@ function M:buildMemoryPlan(doc, toc, story_entries, target_index, target_text)
         prior_memory = prior_memory,
         chapter_meta = chapter_meta,
         steps = steps,
-        request_count = request_count,
-        local_memory_count = #steps - request_count,
         source_fingerprint = chapter_meta[target_index].source_fingerprint,
     }
 end
@@ -351,88 +337,62 @@ function M:generateMemoryAwareSummary(api_key, plan)
 end
 
 function M:runMemoryAwareGeneration(api_key, chapter_title, book_title, plan, cache_key)
-    local NetworkMgr = require("ui/network/manager")
-    local Trapper = require("ui/trapper")
-    if self.request_in_progress then
-        showMessage(_("A Gemini operation is already in progress."))
+    self:runGeminiTask{
+        -- Story memory is handled automatically in the background. Keep progress simple.
+        progress_text = _("Generating recap…"),
+        log_label = "Book Memory subprocess",
+        start_failed = _("KOReader could not start the summary task. No retry was made. Details: "),
+        interrupted = _("The operation was interrupted. Google may already have received a request. Nothing was retried."),
+        work = function()
+            return self:generateMemoryAwareSummary(api_key, plan)
+        end,
+        on_done = function(result)
+            self:finishMemoryAwareGeneration(result, chapter_title, book_title, plan, cache_key)
+        end,
+    }
+end
+
+function M:finishMemoryAwareGeneration(result, chapter_title, book_title, plan, cache_key)
+    if type(result) ~= "table" then
+        showMessage(_("The summary task returned an unexpected result. No retry was made."))
         return
     end
-    self.request_in_progress = true
 
-    -- Story memory is handled automatically in the background. Keep progress simple.
-    local progress_text = _("Generating recap…")
+    -- Save whatever Book Memory was completed, even if the recap itself failed.
+    local memory_saved = true
+    if type(result.memory_updates) == "table" and #result.memory_updates > 0 then
+        local ok_save, save_error = self:applyMemoryUpdates(plan, result.memory_updates)
+        memory_saved = ok_save == true
+        if not memory_saved then
+            logger.warn("ChapterSummariser: Book Memory save failed:", tostring(save_error))
+        end
+    end
 
-    NetworkMgr:runWhenOnline(function()
-        Trapper:wrap(function()
-            local trap_ok, completed, result = pcall(function()
-                return Trapper:dismissableRunInSubprocess(function()
-                    local child_ok, child_result = xpcall(function()
-                        return self:generateMemoryAwareSummary(api_key, plan)
-                    end, debug.traceback)
-                    if not child_ok then
-                        logger.warn("ChapterSummariser: Book Memory subprocess exception:", tostring(child_result))
-                        return { ok = false, error = tostring(child_result), memory_updates = {} }
-                    end
-                    return child_result
-                end, progress_text)
-            end)
+    if result.ok == true and type(result.summary) == "string" and result.summary ~= "" then
+        local saved, save_error = self:saveSummaryToCache(
+            cache_key, result.summary, chapter_title, book_title, plan.source_fingerprint)
+        if not saved then
+            logger.warn("ChapterSummariser: recap cache save failed:", tostring(save_error))
+            showMessage(_("The recap was generated, but KOReader could not save it locally: ") .. tostring(save_error))
+        elseif not memory_saved then
+            showMessage(_("The recap was saved, but Book Memory could not be saved. You can still read the recap."))
+        end
+        self:displaySummary(chapter_title, book_title, result.summary, false)
+        return
+    end
 
-            self.request_in_progress = false
-            if not trap_ok then
-                showMessage(_("KOReader could not start the summary task. No retry was made. Details: ") .. tostring(completed))
-                return
-            end
-            if not completed then
-                showMessage(_("The operation was interrupted. Google may already have received a request. Nothing was retried."))
-                return
-            end
-            if type(result) ~= "table" then
-                showMessage(_("The summary task returned an unexpected result. No retry was made."))
-                return
-            end
-
-            local memory_saved = true
-            if type(result.memory_updates) == "table" and #result.memory_updates > 0 then
-                local ok_save, save_error = self:applyMemoryUpdates(plan, result.memory_updates)
-                memory_saved = ok_save == true
-                if not memory_saved then
-                    logger.warn("ChapterSummariser: Book Memory save failed:", tostring(save_error))
-                end
-            end
-
-            if result.ok == true and type(result.summary) == "string" and result.summary ~= "" then
-                local saved, save_error = self:saveSummaryToCache(
-                    cache_key, result.summary, chapter_title, book_title, plan.source_fingerprint)
-                if not saved then
-                    logger.warn("ChapterSummariser: recap cache save failed:", tostring(save_error))
-                    showMessage(_("The recap was generated, but KOReader could not save it locally: ") .. tostring(save_error))
-                elseif not memory_saved then
-                    showMessage(_("The recap was saved, but Book Memory could not be saved. You can still read the recap."))
-                end
-                self:displaySummary(chapter_title, book_title, result.summary, false)
-                return
-            end
-
-            local detail = tostring(result.error or _("Gemini did not return a chapter recap."))
-            local touched = type(result.memory_updates) == "table" and #result.memory_updates or 0
-            if touched > 0 then
-                detail = _("Some earlier chapter memory was saved, but the selected recap did not finish. ") .. detail
-            end
-            showMessage(detail)
-        end)
-    end)
+    local detail = tostring(result.error or _("Gemini did not return a chapter recap."))
+    local touched = type(result.memory_updates) == "table" and #result.memory_updates or 0
+    if touched > 0 then
+        detail = _("Some earlier chapter memory was saved, but the selected recap did not finish. ") .. detail
+    end
+    showMessage(detail)
 end
 
 function M:startMemoryAwareSummary(doc, toc, story_entries, target_index, entry, text, cache_key)
-    local api_key = self:getAPIKey()
-    if api_key == "" then
-        showMessage(_("Add your API key in Chapter Summariser settings, then try again."))
-        return
-    end
-    if self.request_in_progress then
-        showMessage(_("A Gemini operation is already in progress. Please wait for it to finish."))
-        return
-    end
+    local api_key = self:requireAPIKey()
+    if not api_key then return end
+    if self:isGeminiBusy() then return end
 
     local plan, err
     plan, err = self:buildMemoryPlan(doc, toc, story_entries, target_index, text)
@@ -440,10 +400,9 @@ function M:startMemoryAwareSummary(doc, toc, story_entries, target_index, entry,
         showMessage(tostring(err or _("Could not prepare spoiler-safe story memory. Nothing was sent.")))
         return
     end
-    local book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title) or doc.file or _("this book")
     -- Process missing earlier memories sequentially and generate the selected recap
     -- immediately. There is no request-count confirmation screen.
-    self:runMemoryAwareGeneration(api_key, entry.title, book_title, plan, self:getCacheKey(doc, entry))
+    self:runMemoryAwareGeneration(api_key, entry.title, self:getBookTitle(doc), plan, self:getCacheKey(doc, entry))
 end
 
 return M
