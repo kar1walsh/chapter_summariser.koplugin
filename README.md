@@ -2,13 +2,13 @@
 
 An EPUB-focused KOReader plugin for readers who want to revisit chapters, keep track of a novel's story, and refresh their memory without leaving the book.
 
-**Current version:** 2.1.2  
+**Current version:** 2.1.3  
 **AI model:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)  
 **Document format:** EPUB
 
 ## Features
 
-- **Summarise A Chapter** — choose a chapter and generate a saved chapter recap. If a recap already exists, you can view it or generate it again. The chapter picker identifies and marks your current chapter.
+- **Summarise A Chapter** — choose a chapter and generate a saved chapter recap. If a recap already exists, you can view it, generate it again, or delete it. The chapter picker identifies and marks your current chapter.
 - **Summarise Previous Chapter** — use the main-menu shortcut or assignable gesture to open the immediately preceding story chapter. A valid saved recap opens directly; if none exists, the plugin generates and saves one using the existing spoiler-safe memory-aware workflow. If you are in the first chapter, the plugin explains that there is no previous chapter.
 - **Book Memory** — build chronological story memory as chapters are processed. The plugin works through missing earlier chapters in order rather than giving a summary of an earlier chapter access to later chapters.
 - **Brief Chapter Summary** — open the brief chapter summaries held in Book Memory.

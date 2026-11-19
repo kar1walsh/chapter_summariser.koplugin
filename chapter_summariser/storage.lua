@@ -87,13 +87,18 @@ function M:hasSavedSummary(cache_key)
         and type(item.summary) == "string" and item.summary ~= ""
 end
 
+-- Returns true once the recap is gone (or was never saved).
 function M:removeCachedSummary(cache_key)
-    if not self.summary_cache or not self.summary_cache[cache_key] then return end
+    if not self.summary_cache or not self.summary_cache[cache_key] then return true end
     self.summary_cache[cache_key] = nil
-    pcall(function()
+    local ok, err = pcall(function()
         self.cache_settings:saveSetting("summaries", self.summary_cache)
         self.cache_settings:flush()
     end)
+    if not ok then
+        logger.warn("ChapterSummariser: could not remove saved summary:", tostring(err))
+    end
+    return ok
 end
 
 function M:saveSummaryToCache(cache_key, summary, chapter_title, book_title, source_fingerprint)

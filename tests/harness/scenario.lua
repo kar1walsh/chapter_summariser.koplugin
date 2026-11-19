@@ -60,6 +60,13 @@ local function tap(kind, label)
     end
     error("no item " .. label)
 end
+local function confirm(ok)
+    local w = lastShown("ConfirmBox")
+    log_choice = ok and "ok" or "cancel"
+    LOG[#LOG + 1] = { kind = "confirm", data = { text = w.text, ok_text = w.ok_text, choice = log_choice } }
+    if ok then return w.ok_callback() end
+    if w.cancel_callback then return w.cancel_callback() end
+end
 local function at(title, extra) doc.pos = chapterStart(title) + (extra or 0) end
 
 step("main menu")
@@ -104,6 +111,15 @@ p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 5")
 p:onChapterSummariserThisChapterSoFar()
 CONFIG.dismiss = false
 step("after dismiss, works"); p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 5")
+
+step("delete saved summary, cancelled"); at("Chapter 5", 600)
+p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 3"); tap("Menu", "Delete Saved Summary"); confirm(false)
+step("delete saved summary, confirmed")
+p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 3"); tap("Menu", "Delete Saved Summary"); confirm(true)
+step("after delete, chapter 3 generates fresh")
+p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 3")
+step("previous chapter gesture still opens saved recap")
+at("Chapter 4", 10); p:onChapterSummariserPreviousChapter()
 
 -- Final saved data.
 step("saved data")

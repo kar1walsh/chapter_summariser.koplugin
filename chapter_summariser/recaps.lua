@@ -297,7 +297,7 @@ function M:summariseSelectedChapter(doc, toc, entry, text, story_entries, story_
     end
 
     if cached then
-        self:showCachedSummaryMenu(cached, entry.title, book_title, generate_again)
+        self:showCachedSummaryMenu(cached, entry.title, book_title, generate_again, cache_key)
         return
     end
 

@@ -1,6 +1,7 @@
 -- Chapter Summariser: menus, screens and gesture actions.
 -- Menu names, order and gesture handlers are unchanged from v2.0.0.
 
+local ConfirmBox = require("ui/widget/confirmbox")
 local Device = require("device")
 local InputDialog = require("ui/widget/inputdialog")
 local Menu = require("ui/widget/menu")
@@ -301,7 +302,7 @@ function M:displaySummary(chapter_title, book_title, summary, saved)
     UIManager:show(TextViewer:new{ title = title, text = display_text })
 end
 
-function M:showCachedSummaryMenu(cached, chapter_title, book_title, regenerate_callback)
+function M:showCachedSummaryMenu(cached, chapter_title, book_title, regenerate_callback, cache_key)
     local menu
     menu = Menu:new{
         title = _("Saved summary"),
@@ -321,6 +322,14 @@ function M:showCachedSummaryMenu(cached, chapter_title, book_title, regenerate_c
                 end,
             },
             {
+                text = _("Delete Saved Summary"),
+                callback = function()
+                    self:confirmDeleteSavedSummary(cache_key, chapter_title, function()
+                        UIManager:close(menu)
+                    end)
+                end,
+            },
+            {
                 text = _("Back"),
                 callback = function() UIManager:close(menu) end,
             },
@@ -328,6 +337,24 @@ function M:showCachedSummaryMenu(cached, chapter_title, book_title, regenerate_c
         close_callback = function() UIManager:close(menu) end,
     }
     UIManager:show(menu)
+end
+
+-- Asks first, then removes only this chapter's saved recap. Book Memory is
+-- stored separately and is not touched, so Previous Chapter keeps working.
+function M:confirmDeleteSavedSummary(cache_key, chapter_title, on_deleted)
+    UIManager:show(ConfirmBox:new{
+        text = _("Delete the saved summary for “") .. tostring(chapter_title) .. _("”?"),
+        ok_text = _("Delete"),
+        ok_callback = function()
+            local ok = self:removeCachedSummary(cache_key)
+            if not ok then
+                showMessage(_("KOReader could not delete the saved summary. Please try again."))
+                return
+            end
+            if on_deleted then on_deleted() end
+            showMessage(_("Saved summary deleted."))
+        end,
+    })
 end
 
 function M:openChapterPicker(toc)

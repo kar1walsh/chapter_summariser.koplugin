@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.3 (delete a saved summary)
+
+- Added **Delete Saved Summary** to the menu that appears when you pick a chapter that already has a saved summary (alongside View Saved Summary and Generate Again). It asks for confirmation first and removes only that chapter's saved recap.
+- Book Memory and the brief chapter summaries are not affected, so Summarise Previous Chapter keeps working. The next time that chapter is summarised, a fresh recap is generated.
+
 ## 2.1.2 (chapter detection across many more books)
 
 - Chapter detection was checked against the table-of-contents layouts of 152 real EPUBs. v2.0.0 got 18 of them wrong; 2.1.2 handles all but two, which have no usable chapter list (an art book with no table of contents, and an encyclopaedia-style companion).

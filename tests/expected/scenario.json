@@ -164,8 +164,8 @@
   "2f01573263267ee9"
  ],
  [
-  "show: [[\"items\", [\"View Saved Summary\", \"Generate Again\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Saved summary\"]]",
-  "1eb0fa404cc96dde"
+  "show: [[\"items\", [\"View Saved Summary\", \"Generate Again\", \"Delete Saved Summary\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Saved summary\"]]",
+  "3205e21068ebca2b"
  ],
  [
   "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 3 paragraph 1: Al\\n\\nSaved on this device.\"], [\"title\", \"Chapter 3 — Test Book\"]]",
@@ -472,8 +472,8 @@
   "71eeb5763682df2b"
  ],
  [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"tests/harness/scenario.lua:99: boom\\n\"]]",
-  "b5bb2eb3e707d7e8"
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"tests/harness/scenario.lua:106: boom\\n\"]]",
+  "15a4e90536f91f84"
  ],
  [
   "STEP: \"dismissed\"",
@@ -528,6 +528,94 @@
   "bed22d15b7771158"
  ],
  [
+  "STEP: \"delete saved summary, cancelled\"",
+  "5ee3c92a64464282"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Recap",
+  "b4e76dd446c430c1"
+ ],
+ [
+  "show: [[\"items\", [\"View Saved Summary\", \"Generate Again\", \"Delete Saved Summary\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Saved summary\"]]",
+  "3205e21068ebca2b"
+ ],
+ [
+  "show: [[\"kind\", \"ConfirmBox\"], [\"text\", \"Delete the saved summary for “Chapter 3”?\"]]",
+  "8245702922bbb692"
+ ],
+ [
+  "confirm: [[\"choice\", \"cancel\"], [\"ok_text\", \"Delete\"], [\"text\", \"Delete the saved summary for “Chapter 3”?\"]]",
+  "d776093a524b9e92"
+ ],
+ [
+  "STEP: \"delete saved summary, confirmed\"",
+  "e8b0ac5b1c7b7f23"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Recap",
+  "b4e76dd446c430c1"
+ ],
+ [
+  "show: [[\"items\", [\"View Saved Summary\", \"Generate Again\", \"Delete Saved Summary\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Saved summary\"]]",
+  "3205e21068ebca2b"
+ ],
+ [
+  "show: [[\"kind\", \"ConfirmBox\"], [\"text\", \"Delete the saved summary for “Chapter 3”?\"]]",
+  "8245702922bbb692"
+ ],
+ [
+  "confirm: [[\"choice\", \"ok\"], [\"ok_text\", \"Delete\"], [\"text\", \"Delete the saved summary for “Chapter 3”?\"]]",
+  "3471afdfb20c5319"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "close: \"Menu\"",
+  "33f6675e1bf4ad38"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Saved summary deleted.\"]]",
+  "96bd76ea7e339e01"
+ ],
+ [
+  "STEP: \"after delete, chapter 3 generates fresh\"",
+  "c39fc5c985bc28e0"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Memor",
+  "63b23ba67d597082"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "4bb820017f8a75f6"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 3 paragraph 1: Al\"], [\"title\", \"Chapter 3 — Test Book\"]]",
+  "c67966b4619569a4"
+ ],
+ [
+  "STEP: \"previous chapter gesture still opens saved recap\"",
+  "0bb8a20458835d07"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 3 paragraph 1: Al\\n\\nSaved on this device.\"], [\"title\", \"Chapter 3 — Test Book\"]]",
+  "1e0d1e107a7d6106"
+ ],
+ [
   "STEP: \"saved data\"",
   "f019f69748ff7452"
  ],
@@ -536,12 +624,12 @@
   "075f89aa86b4ec34"
  ],
  [
-  "gemini_calls: 17",
-  "89a889efce3acff0"
+  "gemini_calls: 18",
+  "7fddf6c3addb2bbb"
  ],
  [
-  "reader_position: 2062644",
-  "b4ebb80eec5167bb"
+  "reader_position: 2066140",
+  "11aebee2fee4825d"
  ],
  [
   "wifi wifi: \"callback dropped (offline / prompt declined)\"",
@@ -556,8 +644,8 @@
   "366ed362198a362b"
  ],
  [
-  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 18: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
-  "8a096ce0e3cd866e"
+  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 19: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "4130c874aed71005"
  ],
  [
   "wifi show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Recap",
