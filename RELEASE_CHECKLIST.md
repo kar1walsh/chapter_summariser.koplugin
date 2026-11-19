@@ -18,6 +18,6 @@ Use this for every release. Copy it into the release pull request and tick it of
 - [ ] Update the version in `_meta.lua` **and** `main.lua` (`version = ...`). They must match.
 - [ ] Update `MANIFEST.txt`, `CHANGELOG.md`, `COMPATIBILITY.md` and the README version line.
 - [ ] Test on a device and record the device and KOReader version in `COMPATIBILITY.md`.
-- [ ] Build the install zip. It must contain a single `chapter_summariser.koplugin/` folder holding `_meta.lua`, `main.lua`, `gemini_client.lua`, and the docs.
+- [ ] Build the install zip. It must contain a single `chapter_summariser.koplugin/` folder holding `_meta.lua`, `main.lua`, the `chapter_summariser/` subfolder, and the docs.
 - [ ] Tag `vX.Y.Z` on `main` and create a GitHub Release with the zip attached.
 - [ ] Check the Release page shows the correct zip, then check the plugin appears in the KOReader storefront.

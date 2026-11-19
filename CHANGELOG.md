@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.0 (bug fix and code tidy-up)
+
+- Fixed: after a Gemini request was started while Wi-Fi was off (or the Wi-Fi prompt was declined, or the connection failed), every later request said "A Gemini operation is already in progress" until KOReader was restarted. The busy lock is now taken only once KOReader is online and the request actually starts.
+- Reorganised the code. `main.lua` now only sets the plugin up; the work is split into focused files in the `chapter_summariser/` folder (storage, chapter detection, prompts, background tasks, recaps, Book Memory, menus and the Gemini client). The Gemini client moved into that folder so it cannot clash with another plugin's file of the same name.
+- One shared routine now handles Wi-Fi, the busy lock and the progress screen for every Gemini feature, replacing four near-identical copies. Three copies of the long-text splitting code were also merged into one.
+- Removed unused code: an old Gemini connection check that no menu used, an unused Book Memory text builder, and unused parameters.
+- Unchanged: menus, labels, gestures and their action IDs, prompts sent to Gemini, the Gemini request itself, saved-data files and formats, spoiler-safety rules and request counts. Existing API keys, saved recaps and Book Memory are kept.
+
 ## 2.0.0 (stable release)
 
 This release brings the previously tested development improvements together as the first 2.0 release.
