@@ -76,15 +76,31 @@ function M:getTOC(doc)
     return toc
 end
 
+-- ===== Which table-of-contents entries are story chapters =====
+--
+-- EPUB tables of contents vary a lot. The rules below were checked against a
+-- library of 150+ real EPUBs (see tests/ in the repository). In order:
+--   1. Entries labelled as chapters ("Chapter 3", "Kapitel 3", ...) win.
+--   2. Otherwise pick the table-of-contents level that holds the chapters,
+--      skipping front/back matter and Part headings.
+--   3. If the book lists only Parts, use the Parts.
+--   4. If nothing else works, use the deepest entries, so a book is never
+--      left with no chapters at all.
+
 local function isFrontMatterOrBackMatter(title)
     local t = lowerTrim(title)
+    -- Publisher pages written in square brackets, e.g. "[Buch]", "[Autor]".
+    if t:match("^%[.*%]$") then return true end
     local excluded = {
         "^cover$", "^half title", "^title page$", "^copyright", "^contents$",
         "^table of contents$", "^dedication$", "^praise", "praise for", "^works by",
         "^also by", "newsletter", "^acknowledg", "^about the author", "^about the writer",
-        "^author.?s note$", "^foreword$", "^preface$", "^epigraph$", "^index$",
+        "^author.?s note$", "^preface$", "^epigraph$", "^index$",
         "^bibliography$", "^references$", "^notes$", "^endnotes$", "^glossary$",
         "^permissions$", "^advertisement", "^other books", "^books by",
+        "excerpt", "^illustrations$", "^biographical note", "^reading group",
+        "^inhalt", "^impressum", "^widmung", "^danksagung",
+        "^titlepage$", "^introduction$", "^foreword",
     }
     for unused, pattern in ipairs(excluded) do
         if t:match(pattern) or t:find(pattern:gsub("^%^", ""), 1, true) then
@@ -100,34 +116,60 @@ local function isPartOrStructuralHeading(title)
         or t:match("^book%s+") ~= nil
         or t:match("^volume%s+") ~= nil
         or t:match("^section%s+") ~= nil
+        -- "The Beaucarne Manuscript: Part 1"
+        or t:match(":%s*part%s+%w+$") ~= nil
+        -- German: "Erster Teil - Das Glücksrad", "Teil 2"
+        or t:match("^teil%s+") ~= nil
+        or t:match("^[%a\128-\255]+%s+teil%f[%A]") ~= nil
+end
+
+-- A numbered chapter label: "Chapter 3", "Kapitel 3", "Erstes Kapitel".
+local function isNumberedChapterLabel(title)
+    local t = lowerTrim(title)
+    return t:match("^chapter%s+") ~= nil
+        or t:match("^kapitel%s+") ~= nil
+        or t:match("^[%a\128-\255]+s%s+kapitel%f[%A]") ~= nil
 end
 
 local function isExplicitStoryChapter(title)
     local t = lowerTrim(title)
-    return t:match("^chapter%s+") ~= nil
-        or t:match("^prologue") ~= nil
-        or t:match("^epilogue") ~= nil
+    return isNumberedChapterLabel(title)
+        or t:match("^prolog") ~= nil
+        or t:match("^epilog") ~= nil
         or t:match("^interlude") ~= nil
 end
 
+-- A plain number as a title: "7", "VII", "7.", "7. April 1912".
+local function looksNumbered(title)
+    local t = lowerTrim(title)
+    return t:match("^%d+[%.:]?$") ~= nil
+        or t:match("^%d+[%.:]%s") ~= nil
+        or t:match("^[ivxlc]+[%.:]?$") ~= nil
+end
+
+local function storyEntry(toc_index, entry)
+    return {
+        title = entry.title,
+        xpointer = entry.xpointer,
+        depth = entry.depth,
+        toc_index = toc_index,
+        original_index = entry.original_index,
+        page = entry.page,
+        page_fallback = entry.page_fallback,
+    }
+end
+
 function M:getStoryEntries(toc)
-    -- Prefer explicit numbered chapter labels. If the TOC has named chapters,
-    -- infer their level from the hierarchy, while retaining prologues,
-    -- epilogues and interludes as story entries in their correct TOC order.
+    toc = toc or {}
+
+    -- 1. Explicit numbered chapter labels, plus prologues, epilogues and
+    -- interludes, in their table-of-contents order.
     local explicit = {}
     local numbered_chapter_count = 0
-    for toc_index, entry in ipairs(toc or {}) do
+    for toc_index, entry in ipairs(toc) do
         if isExplicitStoryChapter(entry.title) then
-            table.insert(explicit, {
-                title = entry.title,
-                xpointer = entry.xpointer,
-                depth = entry.depth,
-                toc_index = toc_index,
-                original_index = entry.original_index,
-                page = entry.page,
-                page_fallback = entry.page_fallback,
-            })
-            if lowerTrim(entry.title):match("^chapter%s+") then
+            explicit[#explicit + 1] = storyEntry(toc_index, entry)
+            if isNumberedChapterLabel(entry.title) then
                 numbered_chapter_count = numbered_chapter_count + 1
             end
         end
@@ -136,54 +178,102 @@ function M:getStoryEntries(toc)
         return explicit
     end
 
-    -- Named chapters are often nested beneath Part headings. Do not let a
-    -- top-level Prologue alone become the inferred chapter depth; keep it as
-    -- an explicit story entry and infer the named chapter level separately.
-    -- Count the possible chapter entries at each table-of-contents level.
-    local candidates_at_depth = {}
-    local base_depth, part_depth = nil, nil
-    for unused, entry in ipairs(toc or {}) do
+    -- 2. Find the level that holds named or numbered chapters. Count the
+    -- possible chapter entries (and how many look like plain numbers) at
+    -- each level. A top-level Prologue is kept as an explicit story entry
+    -- and does not decide the chapter level on its own.
+    local count, numbered = {}, {}
+    local base_depth, part_depth, max_depth = nil, nil, 0
+    for unused, entry in ipairs(toc) do
         local depth = tonumber(entry.depth) or 1
+        if depth > max_depth then max_depth = depth end
         if isPartOrStructuralHeading(entry.title) then
             if not part_depth or depth < part_depth then part_depth = depth end
         elseif not isFrontMatterOrBackMatter(entry.title)
                 and not isExplicitStoryChapter(entry.title) then
-            candidates_at_depth[depth] = (candidates_at_depth[depth] or 0) + 1
+            count[depth] = (count[depth] or 0) + 1
+            if looksNumbered(entry.title) then numbered[depth] = (numbered[depth] or 0) + 1 end
             if not base_depth or depth < base_depth then base_depth = depth end
         end
     end
 
-    -- Normally the shallowest level holds the chapters. But when the book has
-    -- Part headings with more entries directly beneath them than at that
-    -- shallowest level, the level beneath the Parts is the chapter level. This
-    -- stops one stray top-level page (such as "By Larry McMurtry", a list of
-    -- the author's other books) from hiding every real chapter.
-    if part_depth and base_depth then
-        local below_parts = part_depth + 1
-        if below_parts ~= base_depth
-                and (candidates_at_depth[below_parts] or 0) > (candidates_at_depth[base_depth] or 0) then
-            base_depth = below_parts
+    local function nextLevelBelow(depth)
+        for d = depth + 1, max_depth do
+            if (count[d] or 0) > 0 then return d end
+        end
+    end
+
+    local top_depth = base_depth
+    if base_depth then
+        -- a) One lone entry at the top (a book-title wrapper, or a stray page
+        --    such as "By Larry McMurtry") never hides the real chapters.
+        local deeper = nextLevelBelow(base_depth)
+        if deeper and (count[base_depth] or 0) <= 1 and (count[deeper] or 0) >= 3 then
+            base_depth = deeper
+        end
+        -- b) Numbered chapters grouped under named Parts ("Det.-Ret." with
+        --    chapters 1, 2, 3 ... beneath it): when the next level down is
+        --    mostly plain numbers and has at least twice as many entries,
+        --    those numbers are the chapters.
+        deeper = nextLevelBelow(base_depth)
+        if deeper and (count[deeper] or 0) >= 4
+                and (count[deeper] or 0) >= 2 * (count[base_depth] or 0)
+                and (numbered[deeper] or 0) >= 0.6 * count[deeper] then
+            base_depth = deeper
+        end
+        -- c) Part headings with more entries directly beneath them than at
+        --    the chosen level: the level beneath the Parts is the chapters.
+        if part_depth and part_depth + 1 ~= base_depth
+                and (count[part_depth + 1] or 0) > (count[base_depth] or 0) then
+            base_depth = part_depth + 1
         end
     end
 
     local inferred = {}
-    for toc_index, entry in ipairs(toc or {}) do
-        local depth = tonumber(entry.depth) or 1
-        local explicit_story = isExplicitStoryChapter(entry.title)
-        local is_named_chapter = base_depth ~= nil and depth == base_depth
-            and not explicit_story
-            and not isFrontMatterOrBackMatter(entry.title)
-            and not isPartOrStructuralHeading(entry.title)
-        if explicit_story or is_named_chapter then
-            table.insert(inferred, {
-                title = entry.title,
-                xpointer = entry.xpointer,
-                depth = entry.depth,
-                toc_index = toc_index,
-                original_index = entry.original_index,
-                page = entry.page,
-                page_fallback = entry.page_fallback,
-            })
+    if base_depth then
+        for toc_index, entry in ipairs(toc) do
+            local depth = tonumber(entry.depth) or 1
+            local explicit_story = isExplicitStoryChapter(entry.title)
+            -- When the chapters are below the top level, a higher section with
+            -- nothing beneath it (an opening section such as "Gray Mercedes")
+            -- is a chapter in its own right.
+            local following = toc[toc_index + 1]
+            local is_leaf = not following or (tonumber(following.depth) or 1) <= depth
+            local standalone_section = depth < base_depth and depth >= top_depth and is_leaf
+            local is_named_chapter = (depth == base_depth or standalone_section)
+                and not explicit_story
+                and not isFrontMatterOrBackMatter(entry.title)
+                and not isPartOrStructuralHeading(entry.title)
+            if explicit_story or is_named_chapter then
+                local item = storyEntry(toc_index, entry)
+                item.standalone = standalone_section and not explicit_story
+                inferred[#inferred + 1] = item
+            end
+        end
+        -- Standalone sections after the last real chapter are back matter
+        -- ("About Stephen King", "Author's Afterword"): leave them out.
+        while #inferred > 0 and inferred[#inferred].standalone do
+            table.remove(inferred)
+        end
+        for unused, item in ipairs(inferred) do item.standalone = nil end
+    end
+    if #inferred > 0 then return inferred end
+
+    -- 3. The table of contents lists only Parts (and front/back matter):
+    -- treat each Part as a chapter.
+    for toc_index, entry in ipairs(toc) do
+        if isPartOrStructuralHeading(entry.title) or isExplicitStoryChapter(entry.title) then
+            inferred[#inferred + 1] = storyEntry(toc_index, entry)
+        end
+    end
+    if #inferred > 0 then return inferred end
+
+    -- 4. Last resort: every entry that has no entries beneath it.
+    for toc_index, entry in ipairs(toc) do
+        local following = toc[toc_index + 1]
+        local is_leaf = not following or (tonumber(following.depth) or 1) <= (tonumber(entry.depth) or 1)
+        if is_leaf and not isFrontMatterOrBackMatter(entry.title) then
+            inferred[#inferred + 1] = storyEntry(toc_index, entry)
         end
     end
     return inferred
@@ -309,6 +399,17 @@ function M:extractChapterText(doc, start_entry, end_xpointer)
     return extracted
 end
 
+-- Says where the plugin thinks the story starts, so a wrongly detected book
+-- is obvious to the reader and easy to report.
+function M:describeFirstStoryChapter(story_entries)
+    local first = story_entries and story_entries[1]
+    if not first then
+        return _("No story chapters were found in this book's table of contents. If this is wrong, please report the book.")
+    end
+    return _("Chapter Summariser found ") .. tostring(#story_entries) .. _(" chapters; the first is “")
+        .. tostring(first.title) .. _("”. If that looks wrong for this book, please report it.")
+end
+
 function M:getCurrentStoryIndex(doc, story_entries)
     local ok, current_xpointer = pcall(doc.getXPointer, doc)
     if not ok or type(current_xpointer) ~= "string" then return nil end
@@ -390,6 +491,7 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
     end
     if not current_index then
         return nil, nil, nil, nil, _("Your current page appears to be before the first story chapter. Nothing was sent.")
+            .. "\n\n" .. self:describeFirstStoryChapter(story_entries)
     end
 
     local story_entry = story_entries[current_index]

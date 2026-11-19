@@ -464,7 +464,8 @@ function M:onChapterSummariserPreviousChapter()
     -- chapter sequence and XPointer boundaries as the other spoiler-safe tools.
     local current_story_index = self:getCurrentStoryIndex(doc, story_entries)
     if not current_story_index or not story_entries[current_story_index] then
-        showMessage(_("I couldn't identify your current chapter. Open a story chapter and try again."))
+        showMessage(_("I couldn't identify your current chapter. Open a story chapter and try again.")
+            .. "\n\n" .. self:describeFirstStoryChapter(story_entries))
         return
     end
     if current_story_index <= 1 then

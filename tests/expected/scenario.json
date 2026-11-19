@@ -1,0 +1,586 @@
+[
+ [
+  "action: \"chapter_summariser_choose_chapter=ChapterSummariserChooseChapter\"",
+  "c599f210b2e450b3"
+ ],
+ [
+  "action: \"chapter_summariser_brief_chapter_summary=ChapterSummariserBriefChapterSummary\"",
+  "eddcf0fb134785ae"
+ ],
+ [
+  "action: \"chapter_summariser_this_chapter_so_far=ChapterSummariserThisChapterSoFar\"",
+  "6c17d3a0d8d94dcc"
+ ],
+ [
+  "action: \"chapter_summariser_previous_chapter=ChapterSummariserPreviousChapter\"",
+  "ac472c292750e321"
+ ],
+ [
+  "STEP: \"main menu\"",
+  "895188e72abe1874"
+ ],
+ [
+  "menuitem: \"Summarise A Chapter\"",
+  "a8c20305f5f19478"
+ ],
+ [
+  "menuitem: \"Book Memory\"",
+  "96e92374d4c6bb44"
+ ],
+ [
+  "menuitem: \"Summarise Previous Chapter\"",
+  "0daf0a522eed1756"
+ ],
+ [
+  "menuitem: \"This Chapter So Far\"",
+  "2aaf5c26314c0349"
+ ],
+ [
+  "menuitem: \"Settings\"",
+  "f0490d0fb135f8ac"
+ ],
+ [
+  "STEP: \"no api key\"",
+  "ac5cd8555d67956e"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Add your API key in Chapter Summariser settings, then try again.\"]]",
+  "aa0917da7939dd5e"
+ ],
+ [
+  "STEP: \"save api key\"",
+  "2319d630350e2c8b"
+ ],
+ [
+  "show: [[\"items\", [\"API Key (Gemini)\", \"Detailed Summary Length\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Settings\"]]",
+  "c4c1befb86ec02ba"
+ ],
+ [
+  "show: [[\"kind\", \"InputDialog\"], [\"title\", \"Gemini API Key\"]]",
+  "db0a1e48fbd5954a"
+ ],
+ [
+  "close: \"InputDialog\"",
+  "c3e94a23c2715b01"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser.lua\"",
+  "3f37c30cf59622da"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"API key saved.\"]]",
+  "0fda686f9e2050b5"
+ ],
+ [
+  "STEP: \"length extended\"",
+  "e0c95c5a25a2cdbf"
+ ],
+ [
+  "show: [[\"items\", [\"API Key (Gemini)\", \"Detailed Summary Length\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Settings\"]]",
+  "c4c1befb86ec02ba"
+ ],
+ [
+  "show: [[\"items\", [\"Short (125–175 words)\", \"Standard (250–300 words) — Current\", \"Extended (400–450 words)\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Detailed Summary L",
+  "eda759b71e46e6bb"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser.lua\"",
+  "3f37c30cf59622da"
+ ],
+ [
+  "close: \"Menu\"",
+  "33f6675e1bf4ad38"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Detailed summary length set to Extended (400–450 words).\"]]",
+  "dcf92cd41b96d30f"
+ ],
+ [
+  "STEP: \"length standard\"",
+  "af68e5e29c3d1a94"
+ ],
+ [
+  "show: [[\"items\", [\"Short (125–175 words)\", \"Standard (250–300 words)\", \"Extended (400–450 words) — Current\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Detailed Summary L",
+  "426f5f7d367608a9"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser.lua\"",
+  "3f37c30cf59622da"
+ ],
+ [
+  "close: \"Menu\"",
+  "33f6675e1bf4ad38"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Detailed summary length set to Standard (250–300 words).\"]]",
+  "c14c61a83aecbb41"
+ ],
+ [
+  "STEP: \"picker, Chapter 3 (backfills 1-2)\"",
+  "0911d5c704018e1d"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1\", \"Chapter 1  ·  p. 4122\", \"Chapter 2  ·  p. 4126\", \"[Current] Chapter 3  ·  p. 4129\", \"Chapter 4  ·  p. 4133\",",
+  "ee656daff761b078"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "aaae50a390ade8dc"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "83ae35530b26f1e0"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "41c8c68aedea582d"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 3 paragraph 1: Al\"], [\"title\", \"Chapter 3 — Test Book\"]]",
+  "c67966b4619569a4"
+ ],
+ [
+  "STEP: \"picker again, saved\"",
+  "8cc03a0ecde03141"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"[Current] Chapter 3  ·  p. 4129  [Reca",
+  "2f01573263267ee9"
+ ],
+ [
+  "show: [[\"items\", [\"View Saved Summary\", \"Generate Again\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Saved summary\"]]",
+  "1eb0fa404cc96dde"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 3 paragraph 1: Al\\n\\nSaved on this device.\"], [\"title\", \"Chapter 3 — Test Book\"]]",
+  "1e0d1e107a7d6106"
+ ],
+ [
+  "STEP: \"generate again\"",
+  "f33997d12f8da8db"
+ ],
+ [
+  "close: \"Menu\"",
+  "33f6675e1bf4ad38"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "d057c17ea4ffbb8e"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 3 paragraph 1: Al\"], [\"title\", \"Chapter 3 — Test Book\"]]",
+  "c67966b4619569a4"
+ ],
+ [
+  "STEP: \"previous chapter from 4 (cached)\"",
+  "b27e8d33e96339f7"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 3 paragraph 1: Al\\n\\nSaved on this device.\"], [\"title\", \"Chapter 3 — Test Book\"]]",
+  "1e0d1e107a7d6106"
+ ],
+ [
+  "STEP: \"previous chapter from 5 (new)\"",
+  "18ac447c4602d95c"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "a83a694cf5d2f78c"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 4 paragraph 1: Al\"], [\"title\", \"Chapter 4 — Test Book\"]]",
+  "7d27fe35db2760ae"
+ ],
+ [
+  "STEP: \"previous chapter from 1\"",
+  "11efe0cbfc5ecbaa"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"You're in the first chapter. There is no previous chapter to summarise.\"]]",
+  "0c4354c3614ce311"
+ ],
+ [
+  "STEP: \"this chapter so far ch5\"",
+  "9dabbfb775823a65"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 6: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "07f4527f806e44f5"
+ ],
+ [
+  "STEP: \"this chapter so far ch1 start\"",
+  "4c4856a8a7ddbb97"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "1b78095aede47376"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 1\\nPage 1 of 4\\n\\nHeading\\nRecap 7: Chapter 1 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "fc1362e3720d7182"
+ ],
+ [
+  "STEP: \"brief chapter summary\"",
+  "faa340512b87ca27"
+ ],
+ [
+  "show: [[\"items\", [\"Chapter 1\", \"Chapter 2\", \"Chapter 3\", \"Chapter 4\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Test Book — Brief Chapter Summary\"]]",
+  "5f9ee8a5143104b8"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Quick note: Chapter 2 paragraph\"], [\"title\", \"Chapter 2 — Brief Chapter Summary\"]]",
+  "311b6eb3bddee1a4"
+ ],
+ [
+  "STEP: \"book memory progress\"",
+  "24c9aa256d917998"
+ ],
+ [
+  "show: [[\"items\", [\"Brief Chapter Summary\", \"Chapter Progress List\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Book Memory\"]]",
+  "a733270be7755983"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter Progress List\\n\\n1. Chapter 1 — Brief chapter summary\\n2. Chapter 2 — Brief chapter summary\\n3. Chapter 3 — Brief cha",
+  "95d2beaeb4b3b369"
+ ],
+ [
+  "STEP: \"brief summary before chapters\"",
+  "1daf74a2c2bd78ea"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"I couldn't match your current reading position to a chapter. To avoid spoilers, no chapter notes were displayed.\"]]",
+  "0db8894e375274c5"
+ ],
+ [
+  "STEP: \"long foreword, extended\"",
+  "95dcfa177d205e9d"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser.lua\"",
+  "3f37c30cf59622da"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Reca",
+  "ad7c8c88973f738e"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are preparing source-grounded notes from one consecutive section of a longer book chapte",
+  "622c97091b2c236a"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are preparing source-grounded notes from one consecutive section of a longer book chapte",
+  "62a873bab825d5c3"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"Combine the following notes, which are already in the original order, into one accurate and ",
+  "9e4f135cd6e7af50"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Heading\\nRecap 10: Combine the following notes, which are a\"], [\"title\", \"Foreword — Test Book\"]]",
+  "3da3964c7563e49d"
+ ],
+ [
+  "STEP: \"cover, partial response\"",
+  "5cab377becfd7759"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser.lua\"",
+  "3f37c30cf59622da"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 41",
+  "fd91827d40113dc0"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember a chapter without re",
+  "bb68ce63218447cc"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Half a recap\\n\\nPARTIAL RECAP: Gemini returned an incomplete generation. This text may be incomplete. No retry was made.\"], [",
+  "2a24baf53f3687d9"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: partial recap:\"",
+  "dec990831adcc99d"
+ ],
+ [
+  "STEP: \"acknowledgements, warning\"",
+  "d13579627965ce2d"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 41",
+  "fd91827d40113dc0"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember a chapter without re",
+  "f9800f2037263fdd"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Recap text\\n\\na warning\"], [\"title\", \"Acknowledgements — Test Book\"]]",
+  "f010a4a660df026c"
+ ],
+ [
+  "STEP: \"gemini 429 on chapter 5\"",
+  "ea68f8f3b39638e9"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 41",
+  "7bb2b8e95b1ab124"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "fd93330e0b62ee4a"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"HTTP 429 quota\"]]",
+  "4670df9f37386b9a"
+ ],
+ [
+  "STEP: \"bad memory json\"",
+  "5d1af862d30567cc"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 41",
+  "7bb2b8e95b1ab124"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "fd93330e0b62ee4a"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Gemini returned a response, but its Book Memory data could not be read. No memory was saved for this response. No retry was ",
+  "877b92837cd175c0"
+ ],
+ [
+  "STEP: \"this chapter so far error\"",
+  "30bb39d2df9d5a5e"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "7d331ce412cb9b62"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 2\\nPage 1 of 3\\n\\nnot json at all\"], [\"title\", \"This Chapter So Far\"]]",
+  "a0c012b1901a299b"
+ ],
+ [
+  "STEP: \"subprocess crash\"",
+  "e546ff33d72ff5b0"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 41",
+  "7bb2b8e95b1ab124"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember a chapter without re",
+  "bb68ce63218447cc"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: background task exception:\"",
+  "381ad2c69250007a"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: summary generation failed:\"",
+  "71eeb5763682df2b"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"tests/harness/scenario.lua:99: boom\\n\"]]",
+  "b5bb2eb3e707d7e8"
+ ],
+ [
+  "STEP: \"dismissed\"",
+  "f6e12f928ecfc8e8"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 41",
+  "7bb2b8e95b1ab124"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"The operation was interrupted. Google may already have received a request. Nothing was retried.\"]]",
+  "f050bc1472691696"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"This Chapter So Far was interrupted. Google may already have received a request. Nothing was retried.\"]]",
+  "c3e8daf44ac845c9"
+ ],
+ [
+  "STEP: \"after dismiss, works\"",
+  "2c2f058cca88916e"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"[Current] Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 41",
+  "7bb2b8e95b1ab124"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "fd93330e0b62ee4a"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 5 paragraph 1: Al\"], [\"title\", \"Chapter 5 — Test Book\"]]",
+  "bed22d15b7771158"
+ ],
+ [
+  "STEP: \"saved data\"",
+  "f019f69748ff7452"
+ ],
+ [
+  "store: [[\"/fake/settings/chapter_summariser.lua\", [[\"detailed_summary_length\", \"short\"], [\"gemini_api_key\", \"KEY123\"]]], [\"/fake/settings/chapter_summariser_cache.lua\"",
+  "075f89aa86b4ec34"
+ ],
+ [
+  "gemini_calls: 17",
+  "89a889efce3acff0"
+ ],
+ [
+  "reader_position: 2062644",
+  "b4ebb80eec5167bb"
+ ],
+ [
+  "wifi wifi: \"callback dropped (offline / prompt declined)\"",
+  "f5f40d1af603181d"
+ ],
+ [
+  "wifi progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "wifi gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 18: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "8a096ce0e3cd866e"
+ ],
+ [
+  "wifi show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Recap",
+  "b4e76dd446c430c1"
+ ],
+ [
+  "wifi progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "wifi gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "105b9a5b78b8b5d2"
+ ],
+ [
+  "wifi flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "wifi flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 1 paragraph 1: Al\"], [\"title\", \"Chapter 1 — Test Book\"]]",
+  "9028c2662d49c078"
+ ]
+]

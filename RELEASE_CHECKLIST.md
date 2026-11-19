@@ -15,6 +15,7 @@ Use this for every release. Copy it into the release pull request and tick it of
 
 ## For each new release
 
+- [ ] Run `python3 tests/run_tests.py` and confirm ALL PASSED (or review and accept every difference).
 - [ ] Update the version in `_meta.lua` **and** `main.lua` (`version = ...`). They must match.
 - [ ] Update `MANIFEST.txt`, `CHANGELOG.md`, `COMPATIBILITY.md` and the README version line.
 - [ ] Test on a device and record the device and KOReader version in `COMPATIBILITY.md`.

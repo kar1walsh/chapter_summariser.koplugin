@@ -11,7 +11,7 @@ The maintainer has tested v1.1.5 on this setup and confirmed that the plugin is 
 
 The v1.1.7 development build adds a Summarise Previous Chapter menu item and assignable gesture, and capitalises the current-chapter label; the maintainer confirmed that functionality working on-device. The v1.1.9 development build reorganises the main menu, moves the Gemini key into Settings, and adds a saved detailed-summary-length preference; the maintainer confirmed the settings and other functionality working on-device, but reported that the length choices produced similar-sized recaps. The v1.1.10 development build revises only the detailed-recap prompts to make the three length choices more distinct. The revised prompts still need on-device testing.
 
-## Version 2.1.1 (includes the 2.1.0 changes)
+## Version 2.1.2 (includes the 2.1.0 and 2.1.1 changes)
 
 - On-device test: **pending** (to be recorded here before release).
 - Before release, the new code was checked against v2.0.0 in a simulated KOReader: every menu, message, Gemini prompt and saved record matched across 26 scripted steps, and the request code is byte-for-byte unchanged. This simulation does not replace testing on a real device.

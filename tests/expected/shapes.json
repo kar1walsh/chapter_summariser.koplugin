@@ -1,0 +1,8 @@
+[
+ "Lonesome Dove (real TOC)                             -> 1, 2, 3, 4, … 102 (102 chapters)",
+ "Explicit 'Chapter N'                                 -> Chapter 1, Chapter 2, Epilogue",
+ "Flat named chapters                                  -> The Boy, The Road, The Sea",
+ "Parts + named chapters below, Prologue on top        -> Prologue, The Boy, The Road, The Sea, Epilogue",
+ "Parts + chapters at SAME level, one stray sub-entry  -> The Boy, The Road, The Sea, The End",
+ "Named chapters with sub-sections                     -> The Boy, The Road"
+]
