@@ -139,13 +139,30 @@ function M:getStoryEntries(toc)
     -- Named chapters are often nested beneath Part headings. Do not let a
     -- top-level Prologue alone become the inferred chapter depth; keep it as
     -- an explicit story entry and infer the named chapter level separately.
-    local base_depth = nil
+    -- Count the possible chapter entries at each table-of-contents level.
+    local candidates_at_depth = {}
+    local base_depth, part_depth = nil, nil
     for unused, entry in ipairs(toc or {}) do
-        if not isFrontMatterOrBackMatter(entry.title)
-                and not isPartOrStructuralHeading(entry.title)
+        local depth = tonumber(entry.depth) or 1
+        if isPartOrStructuralHeading(entry.title) then
+            if not part_depth or depth < part_depth then part_depth = depth end
+        elseif not isFrontMatterOrBackMatter(entry.title)
                 and not isExplicitStoryChapter(entry.title) then
-            local depth = tonumber(entry.depth) or 1
+            candidates_at_depth[depth] = (candidates_at_depth[depth] or 0) + 1
             if not base_depth or depth < base_depth then base_depth = depth end
+        end
+    end
+
+    -- Normally the shallowest level holds the chapters. But when the book has
+    -- Part headings with more entries directly beneath them than at that
+    -- shallowest level, the level beneath the Parts is the chapter level. This
+    -- stops one stray top-level page (such as "By Larry McMurtry", a list of
+    -- the author's other books) from hiding every real chapter.
+    if part_depth and base_depth then
+        local below_parts = part_depth + 1
+        if below_parts ~= base_depth
+                and (candidates_at_depth[below_parts] or 0) > (candidates_at_depth[base_depth] or 0) then
+            base_depth = below_parts
         end
     end
 
