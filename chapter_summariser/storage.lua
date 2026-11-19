@@ -1,0 +1,332 @@
+-- Chapter Summariser: everything saved on the device.
+-- Settings (API key, summary length), saved recaps, and Book Memory records.
+-- File names and record formats are unchanged from v2.0.0 so existing data keeps working.
+
+local logger = require("logger")
+local _ = require("gettext")
+local common = require("chapter_summariser/common")
+local showMessage = common.showMessage
+local trimText = common.trimText
+local fingerprintText = common.fingerprintText
+local compactQuickNote = common.compactQuickNote
+local PROMPT_VERSION = common.PROMPT_VERSION
+local MAX_CACHED_SUMMARIES = common.MAX_CACHED_SUMMARIES
+local MEMORY_VERSION = common.MEMORY_VERSION
+local MEMORY_UPDATE_PROMPT_VERSION = common.MEMORY_UPDATE_PROMPT_VERSION
+
+local M = {}
+
+function M:getAPIKey()
+    return trimText(self.settings:readSetting("gemini_api_key") or "")
+end
+
+function M:getDetailedSummaryLength()
+    local value = self.settings:readSetting("detailed_summary_length") or "standard"
+    if value ~= "short" and value ~= "standard" and value ~= "extended" then
+        return "standard"
+    end
+    return value
+end
+
+function M:setDetailedSummaryLength(value)
+    if value ~= "short" and value ~= "standard" and value ~= "extended" then
+        return false
+    end
+    local ok, err = pcall(function()
+        self.settings:saveSetting("detailed_summary_length", value)
+        self.settings:flush()
+    end)
+    if not ok then
+        logger.warn("ChapterSummariser: could not save detailed summary length:", tostring(err))
+        showMessage(_("Could not save the summary length setting. Your previous setting was kept."))
+        return false
+    end
+    return true
+end
+
+function M:getCacheKey(doc, entry)
+    local book_id = tostring((doc and doc.file)
+        or (self.ui and self.ui.doc_props and self.ui.doc_props.display_title)
+        or "unknown-book")
+    return book_id .. "\30" .. tostring(entry.title or "") .. "\30" .. tostring(entry.xpointer or "")
+end
+
+function M:getCachedSummary(cache_key, source_fingerprint)
+    local item = self.summary_cache and self.summary_cache[cache_key]
+    if type(item) ~= "table" then return nil end
+    -- A prompt upgrade does not invalidate an already-saved recap. Keep it
+    -- available offline; the reader can explicitly choose “Generate a fresh recap”
+    -- to replace it with the current prompt style. Only changed source text makes
+    -- a cache entry stale.
+    if item.source_fingerprint ~= source_fingerprint
+            or type(item.summary) ~= "string" or item.summary == "" then
+        return nil
+    end
+    return item
+end
+
+function M:hasSavedSummary(cache_key)
+    local item = self.summary_cache and self.summary_cache[cache_key]
+    return type(item) == "table"
+        and type(item.summary) == "string" and item.summary ~= ""
+end
+
+function M:removeCachedSummary(cache_key)
+    if not self.summary_cache or not self.summary_cache[cache_key] then return end
+    self.summary_cache[cache_key] = nil
+    pcall(function()
+        self.cache_settings:saveSetting("summaries", self.summary_cache)
+        self.cache_settings:flush()
+    end)
+end
+
+function M:saveSummaryToCache(cache_key, summary, chapter_title, book_title, source_fingerprint)
+    if type(cache_key) ~= "string" or cache_key == "" or type(summary) ~= "string" or summary == "" then
+        return false, "Missing cache key or summary"
+    end
+    self.summary_cache = self.summary_cache or {}
+    self.summary_cache[cache_key] = {
+        summary = summary,
+        chapter_title = chapter_title,
+        book_title = book_title,
+        source_fingerprint = source_fingerprint,
+        prompt_version = PROMPT_VERSION,
+        model = self.model,
+        saved_at = os.time(),
+    }
+
+    -- Keep the local cache bounded so its settings file cannot grow without limit.
+    local records = {}
+    for key, value in pairs(self.summary_cache) do
+        if type(value) == "table" then
+            records[#records + 1] = { key = key, saved_at = tonumber(value.saved_at) or 0 }
+        else
+            self.summary_cache[key] = nil
+        end
+    end
+    if #records > MAX_CACHED_SUMMARIES then
+        table.sort(records, function(a, b) return a.saved_at < b.saved_at end)
+        for i = 1, #records - MAX_CACHED_SUMMARIES do
+            self.summary_cache[records[i].key] = nil
+        end
+    end
+
+    local ok, err = pcall(function()
+        self.cache_settings:saveSetting("summaries", self.summary_cache)
+        self.cache_settings:flush()
+    end)
+    if not ok then
+        logger.warn("ChapterSummariser: could not save local summary:", tostring(err))
+        return false, tostring(err)
+    end
+    return true
+end
+
+function M:getBookMemoryIdentity(doc, toc)
+    local path = tostring((doc and doc.file)
+        or (self.ui and self.ui.doc_props and self.ui.doc_props.display_title)
+        or "unknown-book")
+    local toc_parts = {}
+    for unused, entry in ipairs(toc or {}) do
+        toc_parts[#toc_parts + 1] = table.concat({
+            tostring(entry.title or ""), tostring(entry.xpointer or ""), tostring(entry.depth or 1),
+        }, "	")
+    end
+
+    local file_signature = ""
+    local ok_lfs, lfs = pcall(require, "lfs")
+    if ok_lfs and lfs and type(lfs.attributes) == "function" and doc and doc.file then
+        local ok_attr, attr = pcall(lfs.attributes, doc.file)
+        if ok_attr and type(attr) == "table" then
+            file_signature = tostring(attr.size or "") .. ":" .. tostring(attr.modification or "")
+        end
+    end
+    local signature = fingerprintText(path .. "\31" .. file_signature .. "\31" .. table.concat(toc_parts, "\30"))
+    return fingerprintText(path), signature, path
+end
+
+function M:saveBookMemories()
+    local ok, err = pcall(function()
+        self.memory_settings:saveSetting("books", self.book_memories or {})
+        self.memory_settings:flush()
+    end)
+    if not ok then
+        logger.warn("ChapterSummariser: could not save Book Memory:", tostring(err))
+        return false, tostring(err)
+    end
+    return true
+end
+
+function M:getBookMemoryRecord(doc, toc)
+    local book_key, signature, path = self:getBookMemoryIdentity(doc, toc)
+    self.book_memories = self.book_memories or {}
+    local record = self.book_memories[book_key]
+    local changed = false
+    if type(record) ~= "table" or record.signature ~= signature or record.version ~= MEMORY_VERSION then
+        record = {
+            version = MEMORY_VERSION,
+            signature = signature,
+            book_path = path,
+            book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title) or path,
+            chapters = {},
+            updated_at = os.time(),
+        }
+        self.book_memories[book_key] = record
+        changed = true
+    elseif type(record.chapters) ~= "table" then
+        record.chapters = {}
+        changed = true
+    end
+    if changed then self:saveBookMemories() end
+    return book_key, record
+end
+
+function M:getValidMemoryChapter(record, story_index, story_entry)
+    local item = record and record.chapters and record.chapters[tostring(story_index)]
+    if type(item) ~= "table" or item.complete ~= true then return nil end
+    if item.memory_prompt_version ~= MEMORY_UPDATE_PROMPT_VERSION then return nil end
+    if item.title ~= story_entry.title or item.xpointer ~= story_entry.xpointer then return nil end
+    if type(item.memory_update) ~= "string" or item.memory_update == "" then return nil end
+    return item
+end
+
+function M:hasChapterMemory(record, story_index, story_entry)
+    return self:getValidMemoryChapter(record, story_index, story_entry) ~= nil
+end
+
+function M:getPartialMemoryChapter(record, story_index, story_entry)
+    local item = record and record.chapters and record.chapters[tostring(story_index)]
+    if type(item) ~= "table" or item.complete == true then return nil end
+    if item.title ~= story_entry.title or item.xpointer ~= story_entry.xpointer then return nil end
+    if type(item.memory_update) ~= "string" or item.memory_update == "" then return nil end
+    return item
+end
+
+function M:getContiguousMemory(record, story_entries, before_index)
+    local result = {}
+    for i = 1, before_index - 1 do
+        local entry = story_entries[i]
+        local stored = self:getValidMemoryChapter(record, i, entry)
+        if not stored then break end
+        result[#result + 1] = {
+            chapter_index = i,
+            chapter_title = stored.title,
+            section_index = 1,
+            section_count = 1,
+            memory_update = stored.memory_update,
+            complete = true,
+        }
+    end
+    return result
+end
+
+function M:buildStoryMemoryText(record, story_entries, through_index)
+    local lines = {}
+    local included = 0
+    for i = 1, math.max(0, through_index or 0) do
+        local story_entry = story_entries[i]
+        if not story_entry then break end
+        local stored = self:getValidMemoryChapter(record, i, story_entry)
+        if stored then
+            included = i
+            lines[#lines + 1] = "CHAPTER " .. tostring(i) .. " — " .. stored.title
+            lines[#lines + 1] = stored.memory_update
+            lines[#lines + 1] = ""
+        else
+            -- Do not display later notes beyond a gap: the memory is chronological.
+            break
+        end
+    end
+    return table.concat(lines, "\n"), included
+end
+
+function M:buildPriorBriefContext(record, story_entries, before_index)
+    local notes = {}
+    local total_bytes = 0
+    local max_context_bytes = 12000
+    for i = 1, math.max(0, (before_index or 1) - 1) do
+        local story_entry = story_entries[i]
+        if not story_entry then break end
+        local stored = self:getValidMemoryChapter(record, i, story_entry)
+        if not stored then
+            -- Never leap over a missing earlier chapter and accidentally imply
+            -- a complete story history when the chronological memory has a gap.
+            break
+        end
+        local note = self:getQuickChapterNote(stored)
+        if note ~= "" then
+            notes[#notes + 1] = note -- Array order is chronological; do not expose internal chapter indexes as book labels.
+            total_bytes = total_bytes + #notes[#notes]
+        end
+    end
+
+    -- Preserve the most recent preceding context when a long book has many notes.
+    while #notes > 0 and total_bytes > max_context_bytes do
+        total_bytes = total_bytes - #notes[1]
+        table.remove(notes, 1)
+    end
+    return table.concat(notes, "\n\n")
+end
+
+function M:getQuickChapterNote(stored)
+    if type(stored) ~= "table" then return "" end
+    local quick_note = trimText(stored.quick_note)
+    if quick_note ~= "" then return quick_note end
+    -- Older v0.5.0/v0.5.1 memory records have no quick_note field. Build a
+    -- short local reminder from the existing chapter memory, with no API call.
+    return compactQuickNote(stored.memory_update)
+end
+
+function M:applyMemoryUpdates(plan, updates)
+    if type(updates) ~= "table" or #updates == 0 then return true end
+    local by_chapter = {}
+    for unused, update in ipairs(updates) do
+        local index = tonumber(update.chapter_index)
+        if index and type(update.memory_update) == "string" and update.memory_update ~= "" then
+            by_chapter[index] = by_chapter[index] or { sections = {}, source_kind = update.source_kind or "chapter_text" }
+            by_chapter[index].sections[tonumber(update.section_index) or 1] = update.memory_update
+            if update.source_kind then by_chapter[index].source_kind = update.source_kind end
+            if tonumber(update.section_index) == tonumber(update.section_count)
+                    and type(update.quick_note) == "string" and update.quick_note ~= "" then
+                by_chapter[index].quick_note = update.quick_note
+            end
+        end
+    end
+
+    local record = self.book_memories and self.book_memories[plan.book_key]
+    if type(record) ~= "table" then
+        return false, "Book Memory record is no longer available"
+    end
+    record.chapters = record.chapters or {}
+    for chapter_index, grouped in pairs(by_chapter) do
+        local meta = plan.chapter_meta[chapter_index]
+        if meta then
+            local notes, complete = {}, true
+            for section_index = 1, meta.section_count do
+                local note = grouped.sections[section_index]
+                if not note or note == "" then
+                    complete = false
+                else
+                    notes[#notes + 1] = note
+                end
+            end
+            record.chapters[tostring(chapter_index)] = {
+                chapter_index = chapter_index,
+                title = meta.title,
+                xpointer = meta.xpointer,
+                source_fingerprint = meta.source_fingerprint,
+                memory_update = table.concat(notes, "\n\n"),
+                quick_note = compactQuickNote(grouped.quick_note or table.concat(notes, "\n\n")),
+                complete = complete,
+                section_count = meta.section_count,
+                saved_at = os.time(),
+                memory_prompt_version = MEMORY_UPDATE_PROMPT_VERSION,
+                source_kind = grouped.source_kind or meta.source_kind or "chapter_text",
+            }
+        end
+    end
+    record.updated_at = os.time()
+    return self:saveBookMemories()
+end
+
+return M

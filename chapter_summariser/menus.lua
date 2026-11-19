@@ -1,0 +1,531 @@
+-- Chapter Summariser: menus, screens and gesture actions.
+-- Menu names, order and gesture handlers are unchanged from v2.0.0.
+
+local InputDialog = require("ui/widget/inputdialog")
+local Menu = require("ui/widget/menu")
+local TextViewer = require("ui/widget/textviewer")
+local UIManager = require("ui/uimanager")
+local _ = require("gettext")
+local common = require("chapter_summariser/common")
+local showMessage = common.showMessage
+local trimText = common.trimText
+local fingerprintText = common.fingerprintText
+local formatSummaryForReader = common.formatSummaryForReader
+
+local M = {}
+
+function M:addToMainMenu(menu_items)
+    menu_items.chapter_summariser = {
+        text = _("Chapter Summariser"),
+        sorting_hint = "tools",
+        sub_item_table = {
+            {
+                text = _("Summarise A Chapter"),
+                keep_menu_open = true,
+                callback = function() self:onChapterSummariserChooseChapter() end,
+            },
+            {
+                text = _("Book Memory"),
+                keep_menu_open = true,
+                callback = function() self:openBookMemoryMenu() end,
+            },
+            {
+                text = _("Summarise Previous Chapter"),
+                keep_menu_open = true,
+                callback = function() self:onChapterSummariserPreviousChapter() end,
+            },
+            {
+                text = _("This Chapter So Far"),
+                keep_menu_open = true,
+                callback = function() self:onChapterSummariserThisChapterSoFar() end,
+            },
+            {
+                text = _("Settings"),
+                keep_menu_open = true,
+                callback = function() self:openSettingsMenu() end,
+            },
+        },
+    }
+end
+
+function M:getDetailedSummaryLengthLabel(value)
+    value = value or self:getDetailedSummaryLength()
+    if value == "short" then return _("Short (125–175 words)") end
+    if value == "extended" then return _("Extended (400–450 words)") end
+    return _("Standard (250–300 words)")
+end
+
+function M:openDetailedSummaryLengthMenu()
+    local current = self:getDetailedSummaryLength()
+    local menu
+    local function choice_text(value)
+        local label = self:getDetailedSummaryLengthLabel(value)
+        if value == current then
+            return label .. " — " .. _("Current")
+        end
+        return label
+    end
+    local function choose(value)
+        if self:setDetailedSummaryLength(value) then
+            UIManager:close(menu)
+            showMessage(_("Detailed summary length set to ") .. self:getDetailedSummaryLengthLabel(value) .. ".")
+        end
+    end
+    menu = Menu:new{
+        title = _("Detailed Summary Length"),
+        item_table = {
+            {
+                text = choice_text("short"),
+                keep_menu_open = true,
+                callback = function() choose("short") end,
+            },
+            {
+                text = choice_text("standard"),
+                keep_menu_open = true,
+                callback = function() choose("standard") end,
+            },
+            {
+                text = choice_text("extended"),
+                keep_menu_open = true,
+                callback = function() choose("extended") end,
+            },
+            {
+                text = _("Back"),
+                callback = function() UIManager:close(menu) end,
+            },
+        },
+        close_callback = function() UIManager:close(menu) end,
+    }
+    UIManager:show(menu)
+end
+
+function M:openSettingsMenu()
+    local menu
+    menu = Menu:new{
+        title = _("Settings"),
+        item_table = {
+            {
+                text = _("API Key (Gemini)"),
+                keep_menu_open = true,
+                callback = function() self:editAPIKey() end,
+            },
+            {
+                text = _("Detailed Summary Length"),
+                keep_menu_open = true,
+                callback = function() self:openDetailedSummaryLengthMenu() end,
+            },
+            {
+                text = _("Back"),
+                callback = function() UIManager:close(menu) end,
+            },
+        },
+        close_callback = function() UIManager:close(menu) end,
+    }
+    UIManager:show(menu)
+end
+
+function M:editAPIKey()
+    local dialog
+    dialog = InputDialog:new{
+        title = _("Gemini API Key"),
+        input = self:getAPIKey(),
+        input_hint = _("Google AI Studio API key"),
+        text_type = "password",
+        buttons = {
+            {
+                {
+                    text = _("Cancel"),
+                    id = "close",
+                    callback = function() UIManager:close(dialog) end,
+                },
+                {
+                    text = _("Save"),
+                    is_enter_default = true,
+                    callback = function()
+                        local key = trimText(dialog:getInputText())
+                        UIManager:close(dialog)
+                        if key == "" then
+                            showMessage(_("No API key entered. Your existing key was kept."))
+                            return
+                        end
+                        self.settings:saveSetting("gemini_api_key", key)
+                        self.settings:flush()
+                        showMessage(_("API key saved."))
+                    end,
+                },
+            },
+        },
+    }
+    UIManager:show(dialog)
+    dialog:onShowKeyboard()
+end
+
+function M:openBookMemoryMenu()
+    local doc = self:getEPUBDocument()
+    if not doc then return end
+    local toc = self:getTOC(doc)
+    if not toc then return end
+    local story_entries = self:getStoryEntries(toc)
+    if #story_entries == 0 then
+        showMessage(_("I couldn't identify story chapters in this EPUB's table of contents."))
+        return
+    end
+
+    local menu
+    menu = Menu:new{
+        title = _("Book Memory"),
+        item_table = {
+            {
+                text = _("Brief Chapter Summary"),
+                callback = function()
+                    -- Keep this menu underneath so the reader can return to it.
+                    self:openQuickChapterNotes(doc, toc, story_entries)
+                end,
+            },
+            {
+                text = _("Chapter Progress List"),
+                callback = function()
+                    -- The text viewer opens above this menu; closing it returns here.
+                    self:viewChapterCoverage(doc, toc, story_entries)
+                end,
+            },
+            {
+                text = _("Back"),
+                callback = function() UIManager:close(menu) end,
+            },
+        },
+        close_callback = function() UIManager:close(menu) end,
+    }
+    UIManager:show(menu)
+end
+
+function M:openQuickChapterNotes(doc, toc, story_entries)
+    local book_key, record = self:getBookMemoryRecord(doc, toc)
+    -- book_key is intentionally named: `_` is the gettext translation function.
+    local current_index = self:getCurrentStoryIndex(doc, story_entries)
+    if not current_index then
+        showMessage(_("I couldn't match your current reading position to a chapter. To avoid spoilers, no chapter notes were displayed."))
+        return
+    end
+
+    local items = {}
+    local menu
+    for i = 1, current_index do
+        local story_entry = story_entries[i]
+        if not story_entry then break end
+        local stored = self:getValidMemoryChapter(record, i, story_entry)
+        if not stored then
+            -- Keep the list chronological and spoiler-safe. Do not jump over a gap.
+            break
+        end
+        local quick_note = self:getQuickChapterNote(stored)
+        if quick_note ~= "" then
+            local chapter_title = story_entry.title
+            local chapter_note = quick_note
+            items[#items + 1] = {
+                text = chapter_title,
+                callback = function()
+                    -- Leave the chapter list underneath; Back from the viewer returns here.
+                    self:viewQuickChapterNote(chapter_title, chapter_note)
+                end,
+            }
+        end
+    end
+
+    if #items == 0 then
+        showMessage(_("There are no brief chapter summaries available up to your current reading position yet. They appear automatically as Book Memory is built."))
+        return
+    end
+
+    items[#items + 1] = {
+        text = _("Back"),
+        callback = function() UIManager:close(menu) end,
+    }
+
+    local book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title) or doc.file or _("Book")
+    menu = Menu:new{
+        title = book_title .. " — " .. _("Brief Chapter Summary"),
+        item_table = items,
+        close_callback = function() UIManager:close(menu) end,
+    }
+    UIManager:show(menu)
+end
+
+function M:viewQuickChapterNote(chapter_title, quick_note)
+    local text = quick_note
+    UIManager:show(TextViewer:new{
+        title = chapter_title .. " — " .. _("Brief Chapter Summary"),
+        text = text,
+    })
+end
+
+function M:viewChapterCoverage(doc, toc, story_entries)
+    local book_key, record = self:getBookMemoryRecord(doc, toc)
+    -- book_key is intentionally named: `_` is the gettext translation function.
+    local lines = { _("Chapter Progress List"), "" }
+    local memory_count, partial_count, saved_count = 0, 0, 0
+    for i, story_entry in ipairs(story_entries) do
+        local cache_key = self:getCacheKey(doc, story_entry)
+        local has_memory = self:hasChapterMemory(record, i, story_entry)
+        local has_partial_memory = not has_memory and self:getPartialMemoryChapter(record, i, story_entry) ~= nil
+        local has_saved = self:hasSavedSummary(cache_key)
+        if has_memory then memory_count = memory_count + 1 end
+        if has_partial_memory then partial_count = partial_count + 1 end
+        if has_saved then saved_count = saved_count + 1 end
+        local labels = {}
+        if has_memory then labels[#labels + 1] = _("Brief chapter summary") end
+        if has_partial_memory then labels[#labels + 1] = _("Note pending") end
+        if has_saved then labels[#labels + 1] = _("Saved recap") end
+        if #labels == 0 then labels[#labels + 1] = _("Not processed") end
+        lines[#lines + 1] = tostring(i) .. ". " .. story_entry.title .. " — " .. table.concat(labels, ", ")
+    end
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = tostring(memory_count) .. _(" chapters have a brief chapter summary.")
+    if partial_count > 0 then
+        lines[#lines + 1] = tostring(partial_count) .. _(" chapters have a note pending completion.")
+    end
+    lines[#lines + 1] = tostring(saved_count) .. _(" chapters have saved full recaps.")
+    lines[#lines + 1] = ""
+    lines[#lines + 1] = _("Brief chapter summaries are short reminders. Full recaps remain separate. The longer chronological story context is maintained automatically in the background.")
+    local book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title) or doc.file or _("Book")
+    UIManager:show(TextViewer:new{ title = book_title .. " — " .. _("Chapter Progress List"), text = table.concat(lines, "\n") })
+end
+
+function M:displaySummary(chapter_title, book_title, summary, saved)
+    local title = chapter_title .. " — " .. book_title
+    local display_text = formatSummaryForReader(summary)
+    if saved then
+        display_text = display_text .. "\n\nSaved on this device."
+    end
+    UIManager:show(TextViewer:new{ title = title, text = display_text })
+end
+
+function M:showCachedSummaryMenu(cached, chapter_title, book_title, regenerate_callback)
+    local menu
+    menu = Menu:new{
+        title = _("Saved summary"),
+        item_table = {
+            {
+                text = _("View Saved Summary"),
+                callback = function()
+                    -- Keep the choice menu below the reader view for natural Back navigation.
+                    self:displaySummary(chapter_title, book_title, cached.summary, true)
+                end,
+            },
+            {
+                text = _("Generate Again"),
+                callback = function()
+                    UIManager:close(menu)
+                    regenerate_callback()
+                end,
+            },
+            {
+                text = _("Back"),
+                callback = function() UIManager:close(menu) end,
+            },
+        },
+        close_callback = function() UIManager:close(menu) end,
+    }
+    UIManager:show(menu)
+end
+
+function M:openChapterPicker(toc)
+    local items = {}
+    local picker_doc = self.ui and self.ui.document
+    local story_entries = self:getStoryEntries(toc)
+    local story_index_by_original = {}
+    for story_index, story_entry in ipairs(story_entries) do
+        story_index_by_original[story_entry.original_index] = story_index
+    end
+
+    -- Use the reader's current bookmark to identify the story chapter. This
+    -- reuses the same XPointer comparison logic used by the reading-position
+    -- features, and does not extract text or make an API request.
+    local current_story_index
+    if picker_doc and #story_entries > 0 then
+        current_story_index = self:getCurrentStoryIndex(picker_doc, story_entries)
+    end
+    local current_story_entry = current_story_index and story_entries[current_story_index] or nil
+    local current_original_index = current_story_entry and current_story_entry.original_index or nil
+    local current_chapter_subtitle
+    if current_story_entry then
+        current_chapter_subtitle = _("Currently Reading: ") .. current_story_entry.title
+    else
+        current_chapter_subtitle = _("Current chapter could not be identified")
+    end
+
+    local memory_record
+    if picker_doc then
+        local book_key, record = self:getBookMemoryRecord(picker_doc, toc)
+        -- book_key is intentionally named: `_` is the gettext translation function.
+        memory_record = record
+    end
+
+    for toc_position, entry in ipairs(toc) do
+        local indent = string.rep("    ", math.max(0, entry.depth - 1))
+        local page_suffix = entry.page and ("  ·  p. " .. tostring(entry.page)) or ""
+        local status = {}
+        local story_index = story_index_by_original[entry.original_index]
+        local current_marker = entry.original_index == current_original_index and "[Current] " or ""
+        if picker_doc and self:hasSavedSummary(self:getCacheKey(picker_doc, entry)) then
+            status[#status + 1] = "[Recap]"
+        end
+        if picker_doc and story_index then
+            if self:hasChapterMemory(memory_record, story_index, story_entries[story_index]) then
+                status[#status + 1] = "[Memory]"
+            end
+        end
+        local status_suffix = #status > 0 and ("  " .. table.concat(status, " ")) or ""
+        table.insert(items, {
+            text = indent .. current_marker .. entry.title .. page_suffix .. status_suffix,
+            callback = function()
+                local doc = self:getEPUBDocument()
+                if not doc then return end
+                local current_toc = self:getTOC(doc)
+                if not current_toc then return end
+
+                local selected_index
+                for i, candidate in ipairs(current_toc) do
+                    if candidate.original_index == entry.original_index then
+                        selected_index = i
+                        break
+                    end
+                end
+                if not selected_index then
+                    showMessage(_("The EPUB table of contents changed. Please open the chapter picker again."))
+                    return
+                end
+
+                local start_entry = current_toc[selected_index]
+                local current_story_entries = self:getStoryEntries(current_toc)
+                local selected_story_index
+                for i, story_entry in ipairs(current_story_entries) do
+                    if story_entry.original_index == start_entry.original_index then
+                        selected_story_index = i
+                        break
+                    end
+                end
+                local end_xpointer
+                if selected_story_index then
+                    end_xpointer = self:findStoryEndBoundary(doc, current_story_entries, selected_story_index)
+                else
+                    end_xpointer = self:findEndBoundary(doc, current_toc, selected_index)
+                end
+                local chapter_text, err = self:extractChapterText(doc, start_entry, end_xpointer)
+                if not chapter_text then
+                    showMessage(err)
+                    return
+                end
+                self:summariseSelectedChapter(doc, current_toc, start_entry, chapter_text,
+                    current_story_entries, selected_story_index)
+            end,
+        })
+    end
+
+    local menu
+    items[#items + 1] = {
+        text = _("Back"),
+        callback = function() UIManager:close(menu) end,
+    }
+
+    menu = Menu:new{
+        title = _("Summarise A Chapter"),
+        subtitle = current_chapter_subtitle,
+        item_table = items,
+        width = math.floor(require("device").screen:getWidth() * 0.94),
+        close_callback = function() UIManager:close(menu) end,
+    }
+    UIManager:show(menu)
+end
+
+function M:onChapterSummariserChooseChapter()
+    local doc = self:getEPUBDocument()
+    if not doc then return end
+    local toc = self:getTOC(doc)
+    if not toc then return end
+    self:openChapterPicker(toc)
+end
+
+function M:onChapterSummariserPreviousChapter()
+    local doc = self:getEPUBDocument()
+    if not doc then return end
+    local toc = self:getTOC(doc)
+    if not toc then return end
+
+    local story_entries = self:getStoryEntries(toc)
+    if #story_entries == 0 then
+        showMessage(_("I couldn't identify story chapters in this EPUB's table of contents."))
+        return
+    end
+
+    -- Resolve the chapter containing the current reading position, then move
+    -- exactly one story entry backwards. This deliberately uses the same
+    -- chapter sequence and XPointer boundaries as the other spoiler-safe tools.
+    local current_story_index = self:getCurrentStoryIndex(doc, story_entries)
+    if not current_story_index or not story_entries[current_story_index] then
+        showMessage(_("I couldn't identify your current chapter. Open a story chapter and try again."))
+        return
+    end
+    if current_story_index <= 1 then
+        showMessage(_("You're in the first chapter. There is no previous chapter to summarise."))
+        return
+    end
+
+    local previous_story_index = current_story_index - 1
+    local previous_entry = story_entries[previous_story_index]
+    local end_xpointer = self:findStoryEndBoundary(doc, story_entries, previous_story_index)
+    local chapter_text, err = self:extractChapterText(doc, previous_entry, end_xpointer)
+    if not chapter_text then
+        showMessage(err)
+        return
+    end
+
+    local cache_key = self:getCacheKey(doc, previous_entry)
+    local source_fingerprint = fingerprintText(chapter_text)
+    local cached = self:getCachedSummary(cache_key, source_fingerprint)
+    local book_title = (self.ui and self.ui.doc_props and self.ui.doc_props.display_title)
+        or doc.file or _("this book")
+
+    -- A valid saved recap opens immediately: no Gemini request and no extra
+    -- choice menu. A stale recap is removed before the normal generation path.
+    if cached then
+        self:displaySummary(previous_entry.title, book_title, cached.summary, true)
+        return
+    end
+    if self.summary_cache and self.summary_cache[cache_key] then
+        self:removeCachedSummary(cache_key)
+    end
+
+    -- The regular memory-aware path keeps Book Memory chronological and can
+    -- reuse saved recaps for earlier chapters without another API request.
+    self:summariseSelectedChapter(doc, toc, previous_entry, chapter_text,
+        story_entries, previous_story_index)
+end
+
+function M:onChapterSummariserBriefChapterSummary()
+    local doc = self:getEPUBDocument()
+    if not doc then return end
+    local toc = self:getTOC(doc)
+    if not toc then return end
+    local story_entries = self:getStoryEntries(toc)
+    if #story_entries == 0 then
+        showMessage(_("I couldn't identify story chapters in this EPUB's table of contents."))
+        return
+    end
+    self:openQuickChapterNotes(doc, toc, story_entries)
+end
+
+function M:onChapterSummariserThisChapterSoFar()
+    local doc = self:getEPUBDocument()
+    if not doc then return end
+    local toc = self:getTOC(doc)
+    if not toc then return end
+    local story_entries = self:getStoryEntries(toc)
+    if #story_entries == 0 then
+        showMessage(_("I couldn't identify story chapters in this EPUB's table of contents."))
+        return
+    end
+    self:openThisChapterSoFar(doc, toc, story_entries)
+end
+
+return M
