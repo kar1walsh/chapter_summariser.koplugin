@@ -292,6 +292,28 @@ function M:extractChapterText(doc, start_entry, end_xpointer)
     return extracted
 end
 
+-- The saved reading position is the TOP of the displayed page, and in many
+-- EPUBs that sits just before the chapter's table-of-contents anchor (the
+-- anchor is on the chapter heading, not the start of its file). On the first
+-- page of a chapter the position therefore compared as "before" the chapter,
+-- so the plugin thought the reader was still in the previous chapter.
+-- KOReader's own status bar counts a chapter as current from the page it
+-- starts on; this does the same. It is spoiler-safe: everything up to the end
+-- of the current page is already on screen, and text extraction stays bounded
+-- by the end of the current page and the chapter's end.
+local function advanceToChapterOnPage(doc, story_entries, index, current_page)
+    if not current_page or type(doc.getPageFromXPointer) ~= "function" then return index end
+    local next_index = (index or 0) + 1
+    while story_entries[next_index] do
+        local ok, page = pcall(doc.getPageFromXPointer, doc, story_entries[next_index].xpointer)
+        page = ok and tonumber(page) or nil
+        if not page or page > current_page then break end
+        index = next_index
+        next_index = next_index + 1
+    end
+    return index
+end
+
 function M:getCurrentStoryIndex(doc, story_entries)
     local ok, current_xpointer = pcall(doc.getXPointer, doc)
     if not ok or type(current_xpointer) ~= "string" then return nil end
@@ -305,7 +327,12 @@ function M:getCurrentStoryIndex(doc, story_entries)
             break
         end
     end
-    return current_index
+    local current_page
+    if type(doc.getPageFromXPointer) == "function" then
+        local ok_page, page = pcall(doc.getPageFromXPointer, doc, current_xpointer)
+        current_page = ok_page and tonumber(page) or nil
+    end
+    return advanceToChapterOnPage(doc, story_entries, current_index, current_page)
 end
 
 -- Return the story chapter currently represented on screen and a safe XPointer
@@ -356,9 +383,8 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
         return nil, nil, nil, nil, _("The current page boundary could not be validated. To avoid spoilers, nothing was sent.")
     end
 
-    -- Determine the chapter from the actual reading bookmark, not from text
-    -- that may appear later on the same displayed page. This is the safer choice
-    -- when a new chapter heading is visible below the reader's saved position.
+    -- Determine the chapter from the reading position, counting a chapter that
+    -- starts on the current page as current (see advanceToChapterOnPage).
     local current_index = nil
     for i, entry in ipairs(story_entries or {}) do
         local compared, order = pcall(doc.compareXPointers, doc, entry.xpointer, current_xpointer)
@@ -371,6 +397,7 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
             break
         end
     end
+    current_index = advanceToChapterOnPage(doc, story_entries, current_index, current_page)
     if not current_index then
         return nil, nil, nil, nil, _("Your current page appears to be before the first story chapter. Nothing was sent.")
     end
