@@ -11,15 +11,10 @@ The maintainer has tested v1.1.5 on this setup and confirmed that the plugin is 
 
 The v1.1.7 development build adds a Summarise Previous Chapter menu item and assignable gesture, and capitalises the current-chapter label; the maintainer confirmed that functionality working on-device. The v1.1.9 development build reorganises the main menu, moves the Gemini key into Settings, and adds a saved detailed-summary-length preference; the maintainer confirmed the settings and other functionality working on-device, but reported that the length choices produced similar-sized recaps. The v1.1.10 development build revises only the detailed-recap prompts to make the three length choices more distinct. The revised prompts still need on-device testing.
 
-## Version 2.1.4
+## Version 2.1.4 (includes 2.1.3)
 
-- On-device test: **pending** (to be recorded here before release).
-- Adds automatic retries when Google reports it is busy; checked in the simulated KOReader (busy then success, busy every time, quota and timeout not retried, Book Memory recap).
-
-## Version 2.1.3
-
-- On-device test: **pending** (to be recorded here before release).
-- Adds only the Delete Saved Summary option; checked in the simulated KOReader (cancel keeps the summary, confirm removes only that chapter's recap, Book Memory unchanged).
+- On-device test: the maintainer reported v2.1.4 working on a Kindle Paperwhite 4 with KOReader 2026.07.1, including Delete Saved Summary (cancel and confirm) and normal summary generation.
+- Also checked in the simulated KOReader: delete (cancel keeps the summary, confirm removes only that chapter's recap, Book Memory unchanged) and busy retries (busy then success, busy every time, quota and timeout not retried, Book Memory recap).
 
 ## Version 2.1.2 (includes the 2.1.0 and 2.1.1 changes)
 
