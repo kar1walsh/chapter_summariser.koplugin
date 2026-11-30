@@ -2,7 +2,7 @@
 
 An EPUB-focused KOReader plugin for readers who want to revisit chapters, keep track of a novel's story, and refresh their memory without leaving the book.
 
-**Current version:** 2.1.3  
+**Current version:** 2.1.4  
 **AI model:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)  
 **Document format:** EPUB
 
@@ -56,7 +56,7 @@ In **Settings → Detailed Summary Length**, choose Short (125–175 words), Sta
 
 The plugin uses the fixed model ID `gemini-3.5-flash-lite`. The maintainer selected Flash-Lite after testing because it gave more reliable results for this plugin's chapter summaries. The model is not user-selectable in the interface.
 
-A normal-sized chapter usually uses one generation request. Very long chapters or reading portions may be split into several requests and then combined, so unusually long content can consume more quota. The plugin does not automatically retry failed generation requests or silently switch to another model.
+A normal-sized chapter usually uses one generation request. Very long chapters or reading portions may be split into several requests and then combined, so unusually long content can consume more quota. If Google replies that Gemini is busy (HTTP 500, 502, 503 or 504), the plugin waits and tries again up to three more times; a busy reply is not processed by Google, so this does not use extra quota. Other failures (timeouts, quota limits, rejected requests) are never retried automatically, and the plugin never silently switches to another model.
 
 Check Google's current [Gemini API pricing and usage tiers](https://ai.google.dev/gemini-api/docs/pricing) before use. Availability, free-tier limits, billing, and prices can change.
 

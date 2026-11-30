@@ -14,8 +14,41 @@ local BUSY_MESSAGE = _("A Gemini operation is already in progress. Please wait f
 
 local M = {}
 
+-- Google replies with these codes when it is busy or briefly unavailable
+-- ("spikes in demand"). Such a reply means the request was not processed,
+-- so trying the same request again cannot cost anything extra.
+-- Deliberately NOT retried: timeouts and dropped connections (Google may
+-- already have done the work), quota errors (429), and anything else.
+local BUSY_STATUS = { [500] = true, [502] = true, [503] = true, [504] = true }
+local BUSY_WAITS = { 10, 30, 60 } -- seconds before each new attempt
+
+local function pause(seconds)
+    local ok, ffiutil = pcall(require, "ffi/util")
+    if ok and ffiutil and ffiutil.sleep then
+        ffiutil.sleep(seconds)
+    else
+        os.execute("sleep " .. tonumber(seconds))
+    end
+end
+
+-- Runs inside the background task. Tries again, after a pause, only when
+-- Google said it was busy.
 function M:callGemini(api_key, prompt)
-    return GeminiClient.generate(api_key, self.model, prompt)
+    local attempt = 1
+    while true do
+        local text, err, metadata = GeminiClient.generate(api_key, self.model, prompt)
+        local status = type(metadata) == "table" and metadata.http_status or nil
+        if text or not BUSY_STATUS[status] then
+            return text, err, metadata
+        end
+        local wait = BUSY_WAITS[attempt]
+        if not wait then
+            return nil, tostring(err) .. " " .. _("The plugin tried 4 times over about 2 minutes. Please try again in a few minutes."), metadata
+        end
+        logger.warn("ChapterSummariser: Gemini busy (HTTP " .. tostring(status) .. "); trying again in " .. wait .. " s")
+        pause(wait)
+        attempt = attempt + 1
+    end
 end
 
 -- True (and tells the reader) when another Gemini task is still running.

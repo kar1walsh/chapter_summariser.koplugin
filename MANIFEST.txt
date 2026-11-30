@@ -1,5 +1,5 @@
 Chapter Summariser for KOReader
-Version: 2.1.3
+Version: 2.1.4
 Plugin directory: chapter_summariser.koplugin
 Plugin files: _meta.lua, main.lua, chapter_summariser/ (common, storage, chapters, prompts, task_runner, recaps, book_memory, menus, gemini_client)
 Documentation and license: README.md, CHANGELOG.md, COMPATIBILITY.md, LICENSE

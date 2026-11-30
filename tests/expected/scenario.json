@@ -616,6 +616,206 @@
   "1e0d1e107a7d6106"
  ],
  [
+  "STEP: \"gemini busy twice, then works\"",
+  "a7b47b9272717d91"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 10 s\"",
+  "6671006328737a0d"
+ ],
+ [
+  "sleep: 10",
+  "763d9527943f643d"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 30 s\"",
+  "30b502c7f078436d"
+ ],
+ [
+  "sleep: 30",
+  "c61149740f5c1dfe"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 21: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "826d4499ee7d14af"
+ ],
+ [
+  "STEP: \"gemini busy every time\"",
+  "9c38b1eb4b9d88cb"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 10 s\"",
+  "6671006328737a0d"
+ ],
+ [
+  "sleep: 10",
+  "763d9527943f643d"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 30 s\"",
+  "30b502c7f078436d"
+ ],
+ [
+  "sleep: 30",
+  "c61149740f5c1dfe"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 60 s\"",
+  "fdf3fb50cda5cc0e"
+ ],
+ [
+  "sleep: 60",
+  "4b29b9f7ae325238"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Google's service is busy or unavailable (HTTP 503). Spikes in demand. The plugin tried 4 times over about 2 minutes. Please ",
+  "39259f4a9c87c03b"
+ ],
+ [
+  "STEP: \"gemini 502 once\"",
+  "1a0699e9bbe6d1c0"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: Gemini busy (HTTP 502); trying again in 10 s\"",
+  "e9d57fd6038e5a66"
+ ],
+ [
+  "sleep: 10",
+  "763d9527943f643d"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 27: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "7622d19f72ded131"
+ ],
+ [
+  "STEP: \"quota 429 not retried\"",
+  "e36249643b986da8"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Google's generation quota or rate limit was reached (HTTP 429). No retry was made.\"]]",
+  "815a910338434dd9"
+ ],
+ [
+  "STEP: \"timeout not retried\"",
+  "f6ed8f3dda3ed2cf"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\"",
+  "91136d526daabe74"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are helping a reader remember what has happened so far in the chapter they are currently",
+  "366ed362198a362b"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"The Gemini request did not complete. No retry was made because Google may already have received it.\"]]",
+  "20b7f6c7a29ce541"
+ ],
+ [
+  "STEP: \"recap with memory: busy once, then works\"",
+  "7c26d7b65debfd34"
+ ],
+ [
+  "show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Recap",
+  "b4e76dd446c430c1"
+ ],
+ [
+  "show: [[\"items\", [\"View Saved Summary\", \"Generate Again\", \"Delete Saved Summary\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Saved summary\"]]",
+  "3205e21068ebca2b"
+ ],
+ [
+  "close: \"Menu\"",
+  "33f6675e1bf4ad38"
+ ],
+ [
+  "progress: \"Generating recap…\"",
+  "72d36b756e438939"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "fd93330e0b62ee4a"
+ ],
+ [
+  "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 10 s\"",
+  "6671006328737a0d"
+ ],
+ [
+  "sleep: 10",
+  "763d9527943f643d"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
+  "fd93330e0b62ee4a"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
+  "91b6f9cb3836e02b"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"TARGET RECAP bold of Chapter 5 paragraph 1: Al\"], [\"title\", \"Chapter 5 — Test Book\"]]",
+  "bed22d15b7771158"
+ ],
+ [
   "STEP: \"saved data\"",
   "f019f69748ff7452"
  ],
@@ -624,12 +824,12 @@
   "075f89aa86b4ec34"
  ],
  [
-  "gemini_calls: 18",
-  "7fddf6c3addb2bbb"
+  "gemini_calls: 31",
+  "d3d031513ea42f0f"
  ],
  [
-  "reader_position: 2066140",
-  "11aebee2fee4825d"
+  "reader_position: 2068473",
+  "be854648aebec402"
  ],
  [
   "wifi wifi: \"callback dropped (offline / prompt declined)\"",
@@ -644,8 +844,8 @@
   "366ed362198a362b"
  ],
  [
-  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 19: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
-  "4130c874aed71005"
+  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 32: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "923462184d890442"
  ],
  [
   "wifi show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Recap",

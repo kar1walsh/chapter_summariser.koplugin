@@ -121,6 +121,31 @@ p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 3")
 step("previous chapter gesture still opens saved recap")
 at("Chapter 4", 10); p:onChapterSummariserPreviousChapter()
 
+-- Google "busy" replies (HTTP 500/502/503/504) are tried again after a pause;
+-- nothing else is.
+local function failing(status, times, message)
+    local calls = 0
+    return function(prompt, n)
+        calls = calls + 1
+        if calls <= times then return nil, message, status and { http_status = status } or nil end
+        return defaultGemini(prompt, n)
+    end
+end
+at("Chapter 5", 600)
+step("gemini busy twice, then works"); CONFIG.gemini = failing(503, 2, "Google's service is busy or unavailable (HTTP 503). Spikes in demand.")
+p:onChapterSummariserThisChapterSoFar()
+step("gemini busy every time"); CONFIG.gemini = failing(503, 99, "Google's service is busy or unavailable (HTTP 503). Spikes in demand.")
+p:onChapterSummariserThisChapterSoFar()
+step("gemini 502 once"); CONFIG.gemini = failing(502, 1, "Google's service is busy or unavailable (HTTP 502).")
+p:onChapterSummariserThisChapterSoFar()
+step("quota 429 not retried"); CONFIG.gemini = failing(429, 1, "Google's generation quota or rate limit was reached (HTTP 429). No retry was made.")
+p:onChapterSummariserThisChapterSoFar()
+step("timeout not retried"); CONFIG.gemini = failing(nil, 1, "The Gemini request did not complete. No retry was made because Google may already have received it.")
+p:onChapterSummariserThisChapterSoFar()
+step("recap with memory: busy once, then works"); CONFIG.gemini = failing(503, 1, "Google's service is busy or unavailable (HTTP 503).")
+p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 5"); tap("Menu", "Generate Again")
+CONFIG.gemini = defaultGemini
+
 -- Final saved data.
 step("saved data")
 local function deepcopy(v) if type(v) ~= "table" then return v end local o = {} for k, x in pairs(v) do o[k] = deepcopy(x) end return o end

@@ -25,7 +25,7 @@ local ChapterSummariser = WidgetContainer:extend{
     cache_file = DataStorage:getSettingsDir() .. "/chapter_summariser_cache.lua",
     memory_file = DataStorage:getSettingsDir() .. "/chapter_summariser_memory.lua",
     model = "gemini-3.5-flash-lite",
-    version = "2.1.3",
+    version = "2.1.4",
 }
 
 -- Each part adds its functions to the plugin. A name may only be defined once,

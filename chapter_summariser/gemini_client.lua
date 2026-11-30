@@ -95,7 +95,7 @@ local function apiErrorMessage(body, code)
     elseif code == 429 then
         return "Google's generation quota or rate limit was reached (HTTP 429). No retry was made. " .. message
     elseif code == 500 or code == 502 or code == 503 or code == 504 then
-        return "Google's service returned HTTP " .. tostring(code) .. ". No retry was made. " .. message
+        return "Google's service is busy or unavailable (HTTP " .. tostring(code) .. "). " .. message
     end
     return "Google Gemini returned HTTP " .. tostring(code or "unknown") .. ". No retry was made. " .. message
 end
@@ -292,7 +292,9 @@ function GeminiClient.generate(api_key, model, prompt)
         end
         return nil, "The Gemini request did not complete. No retry was made because Google may already have received it. " .. tostring(err)
     end
-    if code ~= 200 then return nil, apiErrorMessage(body or "", code) end
+    -- The HTTP status is passed back so the caller can decide whether a
+    -- "server busy" reply is safe to try again.
+    if code ~= 200 then return nil, apiErrorMessage(body or "", code), { http_status = code } end
 
     local response = decodeJson(body or "")
     if not response then

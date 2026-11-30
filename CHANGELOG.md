@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.4 (try again when Gemini is busy)
+
+- When Google replies that Gemini is busy or briefly unavailable (HTTP 500, 502, 503 or 504, for example "spikes in demand"), the plugin now waits and tries the same request again, up to three more times (after about 10, 30 and 60 seconds). Only if every attempt is refused does it show the message. A busy reply means Google did not process the request, so trying again does not cost extra.
+- This matters most when Summarise Previous Chapter or Summarise A Chapter has to catch up several chapters of Book Memory, because each chapter is a separate request.
+- Still never retried: requests that time out or lose their connection (Google may already have done the work), quota and rate-limit replies (HTTP 429), and all other errors.
+- Each retry is noted in KOReader's `crash.log` ("Gemini busy (HTTP 503); trying again in 10 s").
+
 ## 2.1.3 (delete a saved summary)
 
 - Added **Delete Saved Summary** to the menu that appears when you pick a chapter that already has a saved summary (alongside View Saved Summary and Generate Again). It asks for confirmation first and removes only that chapter's saved recap.
