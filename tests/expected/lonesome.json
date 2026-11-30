@@ -1,0 +1,10 @@
+[
+ "ch 1, page 3: This Chapter So Far            -> TextViewer: This Chapter So Far | 1 / Page 3 of 4 /  / So far: [1] pa",
+ "ch 1, page 3: Previous Chapter               -> InfoMessage: You're in the first chapter. There is no previous chapter to summarise",
+ "ch 1, page 3: picker subtitle                -> Currently Reading: 1",
+ "ch 3, page 2: Previous Chapter (gesture)     -> TextViewer: 2 — Lonesome Dove | RECAP of [2] pa",
+ "ch 26 (start of PART II): Previous Chapter   -> TextViewer: 25 — Lonesome Dove | RECAP of [25] p",
+ "ch 26, page 1: This Chapter So Far           -> TextViewer: This Chapter So Far | 26 / Page 1 of 4 /  / So far: [26] p",
+ "ch 4: Brief Chapter Summary list             -> 1, 2, 3, 4, Back",
+ "Epigraph: This Chapter So Far                -> InfoMessage: Your current page appears to be before the first story chapter. Nothin"
+]

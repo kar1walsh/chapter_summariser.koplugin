@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.1.4 (try again when Gemini is busy)
+
+- When Google replies that Gemini is busy or briefly unavailable (HTTP 500, 502, 503 or 504, for example "spikes in demand"), the plugin now waits and tries the same request again, up to three more times (after about 10, 30 and 60 seconds). Only if every attempt is refused does it show the message. A busy reply means Google did not process the request, so trying again does not cost extra.
+- This matters most when Summarise Previous Chapter or Summarise A Chapter has to catch up several chapters of Book Memory, because each chapter is a separate request.
+- Still never retried: requests that time out or lose their connection (Google may already have done the work), quota and rate-limit replies (HTTP 429), and all other errors.
+- Each retry is noted in KOReader's `crash.log` ("Gemini busy (HTTP 503); trying again in 10 s").
+
+## 2.1.3 (delete a saved summary)
+
+- Added **Delete Saved Summary** to the menu that appears when you pick a chapter that already has a saved summary (alongside View Saved Summary and Generate Again). It asks for confirmation first and removes only that chapter's saved recap.
+- Book Memory and the brief chapter summaries are not affected, so Summarise Previous Chapter keeps working. The next time that chapter is summarised, a fresh recap is generated.
+
+## 2.1.2 (chapter detection across many more books)
+
+- Chapter detection was checked against the table-of-contents layouts of 152 real EPUBs. v2.0.0 got 18 of them wrong; 2.1.2 handles all but two, which have no usable chapter list (an art book with no table of contents, and an encyclopaedia-style companion).
+- Recognises numbered chapters under named Parts (for example *Mr. Mercedes* and *The Buffalo Hunter Hunter*), a single "book title" entry wrapping the whole table of contents, and German chapter and part labels ("Kapitel 3", "Erstes Kapitel", "Erster Teil").
+- Opening sections without chapters beneath them (such as "Gray Mercedes") still count as chapters. Pages after the last chapter (such as "About Stephen King" or an afterword) do not.
+- Books whose table of contents lists only Parts now use the Parts as chapters instead of finding none. As a last resort the deepest entries are used, so a book is never left with no chapters.
+- More front and back matter is recognised and left out of the chapter list: introductions, forewords, excerpts, illustration lists and bracketed publisher pages.
+- When the plugin cannot place you in a chapter, its message now says how many chapters it found and what the first one is, so a wrongly read book is easy to spot and report.
+- Added a test suite (`tests/`, not included in the install zip) that checks every feature, plus chapter detection on all 152 layouts, before each release.
+
+## 2.1.1 (chapter detection fix)
+
+- Fixed: in books whose chapters are numbered only ("1", "2", …) and grouped under Part headings, one extra top-level entry at the end of the table of contents (for example "By Larry McMurtry", a list of the author's other books, in *Lonesome Dove*) made the plugin ignore every real chapter. This Chapter So Far then said "before the first story chapter", Summarise Previous Chapter could not find the current chapter, and the chapter picker could not mark the current chapter. When the entries beneath the Part headings outnumber those at the top level, they are now used as the chapters. Books with other table-of-contents layouts are detected as before.
+
+## 2.1.0 (bug fix and code tidy-up)
+
+- Fixed: after a Gemini request was started while Wi-Fi was off (or the Wi-Fi prompt was declined, or the connection failed), every later request said "A Gemini operation is already in progress" until KOReader was restarted. The busy lock is now taken only once KOReader is online and the request actually starts.
+- Reorganised the code. `main.lua` now only sets the plugin up; the work is split into focused files in the `chapter_summariser/` folder (storage, chapter detection, prompts, background tasks, recaps, Book Memory, menus and the Gemini client). The Gemini client moved into that folder so it cannot clash with another plugin's file of the same name.
+- One shared routine now handles Wi-Fi, the busy lock and the progress screen for every Gemini feature, replacing four near-identical copies. Three copies of the long-text splitting code were also merged into one.
+- Removed unused code: an old Gemini connection check that no menu used, an unused Book Memory text builder, and unused parameters.
+- Unchanged: menus, labels, gestures and their action IDs, prompts sent to Gemini, the Gemini request itself, saved-data files and formats, spoiler-safety rules and request counts. Existing API keys, saved recaps and Book Memory are kept.
+
 ## 2.0.0 (stable release)
 
 This release brings the previously tested development improvements together as the first 2.0 release.

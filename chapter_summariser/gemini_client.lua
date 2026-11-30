@@ -1,6 +1,7 @@
--- Chapter Summariser Gemini client (v0.4.6)
--- Uses stable Gemini 3.5 Flash-Lite with the minimal GenerateContent payload.
--- One POST per planned request; no SSE, retries, hidden fallbacks, or extra token-count request.
+-- Chapter Summariser: the network request to Google Gemini.
+-- Sends the minimal GenerateContent payload: one POST per planned request, with
+-- no streaming, retries, hidden fallbacks, or extra token-count request.
+-- This transport was tested on Kindle. Change it only with on-device testing.
 
 local JSON = require("json")
 local logger = require("logger")
@@ -94,7 +95,7 @@ local function apiErrorMessage(body, code)
     elseif code == 429 then
         return "Google's generation quota or rate limit was reached (HTTP 429). No retry was made. " .. message
     elseif code == 500 or code == 502 or code == 503 or code == 504 then
-        return "Google's service returned HTTP " .. tostring(code) .. ". No retry was made. " .. message
+        return "Google's service is busy or unavailable (HTTP " .. tostring(code) .. "). " .. message
     end
     return "Google Gemini returned HTTP " .. tostring(code or "unknown") .. ". No retry was made. " .. message
 end
@@ -248,94 +249,7 @@ local function requestWithLuaSec(url, api_key, request_body, timeout_seconds)
     return body, tonumber(code), nil, nil, { headers = headers or {}, response_bytes = #body }
 end
 
-local function requestWithLuaSecGet(url, api_key)
-    local https = require("ssl.https")
-    local socketutil = require("socketutil")
-    local ltn12 = require("ltn12")
-    local chunks = {}
-    local request = {
-        url = url,
-        method = "GET",
-        headers = { ["Accept"] = "application/json", ["x-goog-api-key"] = api_key, ["Connection"] = "close" },
-        sink = ltn12.sink.table(chunks),
-    }
-    socketutil:set_timeout(15, 40)
-    local ok, result, code, headers, status = pcall(function() return https.request(request) end)
-    pcall(function() socketutil:reset_timeout() end)
-    if not ok then return nil, nil, tostring(result) end
-    if not result then return nil, tonumber(code), tostring(status or code or "HTTPS request failed") end
-    return table.concat(chunks), tonumber(code), nil
-end
-
-local function runCurlGet(curl_path, url, api_key)
-    local config_path, err1 = makeTempPath()
-    if not config_path then return nil, nil, err1 end
-    local stderr_path, err2 = makeTempPath()
-    if not stderr_path then removeFiles({ config_path }); return nil, nil, err2 end
-    local paths = { config_path, stderr_path }
-    local config = table.concat({
-        "silent", "show-error",
-        'header = ' .. curlConfigQuote("Accept: application/json"),
-        'header = ' .. curlConfigQuote("x-goog-api-key: " .. api_key),
-        'url = ' .. curlConfigQuote(url), "",
-    }, "\n")
-    local ok_config, config_err = writeFile(config_path, config)
-    if not ok_config then removeFiles(paths); return nil, nil, tostring(config_err) end
-
-    local writeout = "\\n" .. STATUS_MARKER .. "%{http_code}\\n"
-    local command = shellQuote(curl_path)
-        .. " --disable --config " .. shellQuote(config_path)
-        .. " --ipv4 --http1.1 --connect-timeout 15 --max-time 40"
-        .. " --write-out " .. shellQuote(writeout)
-        .. " 2>" .. shellQuote(stderr_path)
-    local popen_ok, pipe = pcall(io.popen, command, "r")
-    if not popen_ok or not pipe then removeFiles(paths); return nil, nil, "Could not start curl for the connection check." end
-    local output = pipe:read("*a") or ""
-    local _, close_reason, close_code = pipe:close()
-    local stderr_text = trim(readFile(stderr_path))
-    removeFiles(paths)
-
-    local body, code = parseStatus(output)
-    if not code then
-        return nil, nil, "The connection check received no HTTP status. " .. (stderr_text ~= "" and stderr_text or tostring(close_code or close_reason or "unknown error"))
-    end
-    return body, code, nil
-end
-
-local function apiErrorFromBody(body, code)
-    if code ~= 200 then return apiErrorMessage(body, code) end
-    local data = decodeJson(body or "")
-    if data and data.error then
-        return tostring(data.error.message or data.error.status or "Google returned an API error.")
-    end
-    return nil
-end
-
-function GeminiClient.checkConnection(api_key, model, is_kindle)
-    if type(api_key) ~= "string" or api_key == "" then
-        return false, "The Gemini API key is missing. Add it in the plugin menu."
-    end
-    local url = "https://generativelanguage.googleapis.com/v1beta/models/" .. model
-    local curl = findCurl()
-    local body, code, err
-    if curl then
-        body, code, err = runCurlGet(curl, url, api_key)
-    else
-        body, code, err = requestWithLuaSecGet(url, api_key)
-    end
-    if err then return false, "Connection check failed: " .. tostring(err) end
-    if code ~= 200 then return false, apiErrorMessage(body or "", code) end
-    local data = decodeJson(body or "")
-    if not data then return false, "Google responded, but the model information could not be read." end
-    local model_name = data.name or ("models/" .. model)
-    local input_limit = tonumber(data.inputTokenLimit)
-    local detail = "Gemini connection successful. Model available: " .. tostring(model_name)
-    if input_limit then detail = detail .. " (input limit " .. tostring(input_limit) .. " tokens)." else detail = detail .. "." end
-    detail = detail .. " No chapter text was sent and no text was generated."
-    return true, detail
-end
-
-function GeminiClient.generate(api_key, model, prompt, is_kindle)
+function GeminiClient.generate(api_key, model, prompt)
     if type(api_key) ~= "string" or api_key == "" then return nil, "The Gemini API key is missing." end
     if type(prompt) ~= "string" or prompt == "" then return nil, "There is no chapter text to summarise. Nothing was sent." end
 
@@ -378,7 +292,9 @@ function GeminiClient.generate(api_key, model, prompt, is_kindle)
         end
         return nil, "The Gemini request did not complete. No retry was made because Google may already have received it. " .. tostring(err)
     end
-    if code ~= 200 then return nil, apiErrorMessage(body or "", code) end
+    -- The HTTP status is passed back so the caller can decide whether a
+    -- "server busy" reply is safe to try again.
+    if code ~= 200 then return nil, apiErrorMessage(body or "", code), { http_status = code } end
 
     local response = decodeJson(body or "")
     if not response then

@@ -2,13 +2,13 @@
 
 An EPUB-focused KOReader plugin for readers who want to revisit chapters, keep track of a novel's story, and refresh their memory without leaving the book.
 
-**Current version:** 2.0.0 (stable release)  
+**Current version:** 2.1.4  
 **AI model:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)  
 **Document format:** EPUB
 
 ## Features
 
-- **Summarise A Chapter** — choose a chapter and generate a saved chapter recap. If a recap already exists, you can view it or generate it again. The chapter picker identifies and marks your current chapter.
+- **Summarise A Chapter** — choose a chapter and generate a saved chapter recap. If a recap already exists, you can view it, generate it again, or delete it. The chapter picker identifies and marks your current chapter.
 - **Summarise Previous Chapter** — use the main-menu shortcut or assignable gesture to open the immediately preceding story chapter. A valid saved recap opens directly; if none exists, the plugin generates and saves one using the existing spoiler-safe memory-aware workflow. If you are in the first chapter, the plugin explains that there is no previous chapter.
 - **Book Memory** — build chronological story memory as chapters are processed. The plugin works through missing earlier chapters in order rather than giving a summary of an earlier chapter access to later chapters.
 - **Brief Chapter Summary** — open the brief chapter summaries held in Book Memory.
@@ -22,7 +22,10 @@ The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Mem
 ## Compatibility
 
 - Designed for KOReader and EPUB books.
-- Version **2.0.0** has been tested by the maintainer on **KOReader 2026.07.01** running on a **Kindle Paperwhite 4**. Testing included the current-chapter indicator, previous-chapter shortcut and gesture, Settings and saved summary-length preference, and recap generation at all three lengths across different books. The release also strengthens source-grounded recap instructions and long-chapter consolidation. Other devices and KOReader versions have not been independently verified.
+- Version **2.1.2** makes chapter detection work across many more table-of-contents layouts. It was checked against 152 real EPUBs; see `tests/`.
+- Version **2.1.1** fixes chapter detection in books with numbered chapters under Part headings (such as *Lonesome Dove*). See `COMPATIBILITY.md` for its testing status.
+- Version **2.1.0** fixes a stuck "A Gemini operation is already in progress" message and reorganises the code; features and behaviour are otherwise unchanged. 
+- Version **2.1.4** has been tested by the maintainer on **KOReader 2026.07.01** running on a **Kindle Paperwhite 4**, including chapter detection on the books that showed the 2.1.0 bug, This Chapter So Far, the previous-chapter gesture, Delete Saved Summary and normal recap generation. Version 2.0.0 was tested on the same setup across all features and summary lengths. Other devices and KOReader versions have not been independently verified.
 - Device-specific network and reading-position behaviour may differ. Reports from other Kindle models, Kobo and other devices are welcome; see Reporting issues below.
 
 ## Installation
@@ -36,7 +39,7 @@ The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Mem
 5. Restart KOReader.
 6. Open an EPUB and find **Chapter Summariser** under Tools. Assign gestures from KOReader's gesture settings if desired.
 
-Do not copy the individual Lua files directly into `koreader/plugins/`; keep them inside the `.koplugin` folder.
+Do not copy the individual Lua files directly into `koreader/plugins/`; keep them inside the `.koplugin` folder. From version 2.1.0 the plugin folder also contains a `chapter_summariser` subfolder, which must be copied too. When updating, it is simplest to replace the whole `chapter_summariser.koplugin` folder; your API key, saved recaps and Book Memory are stored elsewhere and are kept.
 
 ### AppStore / Storefront
 
@@ -53,7 +56,7 @@ In **Settings → Detailed Summary Length**, choose Short (125–175 words), Sta
 
 The plugin uses the fixed model ID `gemini-3.5-flash-lite`. The maintainer selected Flash-Lite after testing because it gave more reliable results for this plugin's chapter summaries. The model is not user-selectable in the interface.
 
-A normal-sized chapter usually uses one generation request. Very long chapters or reading portions may be split into several requests and then combined, so unusually long content can consume more quota. The plugin does not automatically retry failed generation requests or silently switch to another model.
+A normal-sized chapter usually uses one generation request. Very long chapters or reading portions may be split into several requests and then combined, so unusually long content can consume more quota. If Google replies that Gemini is busy (HTTP 500, 502, 503 or 504), the plugin waits and tries again up to three more times; a busy reply is not processed by Google, so this does not use extra quota. Other failures (timeouts, quota limits, rejected requests) are never retried automatically, and the plugin never silently switches to another model.
 
 Check Google's current [Gemini API pricing and usage tiers](https://ai.google.dev/gemini-api/docs/pricing) before use. Availability, free-tier limits, billing, and prices can change.
 
