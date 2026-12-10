@@ -26,7 +26,7 @@ The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Mem
 - Version **2.1.2** makes chapter detection work across many more table-of-contents layouts. It was checked against 152 real EPUBs; see `tests/`.
 - Version **2.1.1** fixes chapter detection in books with numbered chapters under Part headings (such as *Lonesome Dove*). See `COMPATIBILITY.md` for its testing status.
 - Version **2.1.0** fixes a stuck "A Gemini operation is already in progress" message and reorganises the code; features and behaviour are otherwise unchanged. 
-- Version **2.1.4** has been tested by the maintainer on **KOReader 2026.07.01** running on a **Kindle Paperwhite 4**, including chapter detection on the books that showed the 2.1.0 bug, This Chapter So Far, the previous-chapter gesture, Delete Saved Summary and normal recap generation. Version 2.0.0 was tested on the same setup across all features and summary lengths. Other devices and KOReader versions have not been independently verified.
+- Version **2.1.5** (Summarise Page Range) and version **2.1.4** have been tested by the maintainer on **KOReader 2026.07.01** running on a **Kindle Paperwhite 4**, including chapter detection on the books that showed the 2.1.0 bug, This Chapter So Far, the previous-chapter gesture, Delete Saved Summary and normal recap generation. Version 2.0.0 was tested on the same setup across all features and summary lengths. Other devices and KOReader versions have not been independently verified.
 - Device-specific network and reading-position behaviour may differ. Reports from other Kindle models, Kobo and other devices are welcome; see Reporting issues below.
 
 ## Installation

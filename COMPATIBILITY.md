@@ -13,7 +13,7 @@ The v1.1.7 development build adds a Summarise Previous Chapter menu item and ass
 
 ## Version 2.1.5
 
-- On-device test: **pending** (to be recorded here before release).
+- On-device test: the maintainer reported Summarise Page Range working on a Kindle Paperwhite 4 with KOReader 2026.07.1, on a book whose numbered sections are not in the table of contents (dialog defaults, the end-after-current-page block, and summarising one section).
 - Adds Summarise Page Range; checked in the simulated KOReader, including a check that the text sent is exactly the chosen pages (nothing after the current page), with a deliberately planted extra page caught by both the boundary guard and the test.
 
 ## Version 2.1.4 (includes 2.1.3)
