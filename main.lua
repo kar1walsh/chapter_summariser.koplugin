@@ -8,6 +8,7 @@
 --   prompts.lua      the instructions sent to Gemini
 --   task_runner.lua  running Gemini work in the background (Wi-Fi + busy lock)
 --   recaps.lua       detailed chapter recaps and This Chapter So Far
+--   page_range.lua   Summarise Page Range (temporary, up to the current page)
 --   book_memory.lua  spoiler-safe chronological Book Memory (spoiler-critical)
 --   menus.lua        menus, screens and gesture actions
 --   gemini_client.lua  the network request to Google (Kindle-tested; do not change lightly)
@@ -25,13 +26,13 @@ local ChapterSummariser = WidgetContainer:extend{
     cache_file = DataStorage:getSettingsDir() .. "/chapter_summariser_cache.lua",
     memory_file = DataStorage:getSettingsDir() .. "/chapter_summariser_memory.lua",
     model = "gemini-3.5-flash-lite",
-    version = "2.1.4",
+    version = "2.1.5",
 }
 
 -- Each part adds its functions to the plugin. A name may only be defined once,
 -- so two parts can never silently replace each other's functions.
 for unused, part in ipairs({
-    "storage", "chapters", "prompts", "task_runner", "recaps", "book_memory", "menus",
+    "storage", "chapters", "prompts", "task_runner", "recaps", "page_range", "book_memory", "menus",
 }) do
     for name, fn in pairs(require("chapter_summariser/" .. part)) do
         assert(rawget(ChapterSummariser, name) == nil,
@@ -81,6 +82,12 @@ function ChapterSummariser:onDispatcherRegisterActions()
         category = "none",
         event = "ChapterSummariserPreviousChapter",
         title = _("Summarise Previous Chapter"),
+        reader = true,
+    })
+    Dispatcher:registerAction("chapter_summariser_page_range", {
+        category = "none",
+        event = "ChapterSummariserPageRange",
+        title = _("Summarise Page Range"),
         reader = true,
     })
 end

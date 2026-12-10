@@ -51,6 +51,9 @@ local TextViewer = Widget:extend{ kind = "TextViewer" }
 local Menu = Widget:extend{ kind = "Menu" }
 local InputDialog = Widget:extend{ kind = "InputDialog" }
 local ConfirmBox = Widget:extend{ kind = "ConfirmBox" }
+local MultiInputDialog = Widget:extend{ kind = "MultiInputDialog" }
+function MultiInputDialog:getFields() return CONFIG.fields or {} end
+function MultiInputDialog:onShowKeyboard() end
 function InputDialog:getInputText() return CONFIG.input_text or "" end
 function InputDialog:onShowKeyboard() end
 def("ui/widget/infomessage", InfoMessage)
@@ -58,6 +61,7 @@ def("ui/widget/textviewer", TextViewer)
 def("ui/widget/menu", Menu)
 def("ui/widget/inputdialog", InputDialog)
 def("ui/widget/confirmbox", ConfirmBox)
+def("ui/widget/multiinputdialog", MultiInputDialog)
 
 SHOWN = {}
 def("ui/uimanager", {

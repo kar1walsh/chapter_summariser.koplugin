@@ -146,6 +146,52 @@ step("recap with memory: busy once, then works"); CONFIG.gemini = failing(503, 1
 p:onChapterSummariserChooseChapter(); tap("Menu", "Chapter 5"); tap("Menu", "Generate Again")
 CONFIG.gemini = defaultGemini
 
+-- Summarise Page Range: temporary, detailed, never past the current page.
+local function pageOf(off) return math.floor(off / PAGE) + 1 end
+local function rangeDialog(from, to)
+    CONFIG.fields = { from, to }
+    local w = lastShown("MultiInputDialog")
+    LOG[#LOG + 1] = { kind = "rangedialog", data = { title = w.title,
+        from = w.fields[1].text, to = w.fields[2].text, to_label = w.fields[2].description } }
+    return w.buttons[1][2].callback()
+end
+-- Wraps Gemini to prove the text sent is exactly the chosen pages: nothing
+-- before them and nothing after them (in particular, nothing unread).
+local sent = {}
+local function guarded()
+    sent = {}
+    return function(prompt, n)
+        local whole = prompt:match("PASSAGE TEXT BEGINS\n(.*)\nPASSAGE TEXT ENDS")
+        local section = prompt:match("SOURCE TEXT BEGINS\n(.*)\nSECTION SOURCE TEXT ENDS")
+        if whole or section then sent[#sent + 1] = whole or section end
+        return defaultGemini(prompt, n)
+    end
+end
+local function checkSent(from_page, to_page)
+    local squash = function(t) return (t:gsub("%s+", "")) end
+    local expected = doc.text:sub((from_page - 1) * PAGE + 1, to_page * PAGE)
+    LOG[#LOG + 1] = { kind = "spoilercheck", data = {
+        requests_with_text = #sent,
+        exactly_the_chosen_pages = squash(table.concat(sent)) == squash(expected) } }
+end
+at("Chapter 4", 1100)
+local cur = pageOf(doc.pos)
+step("page range: menu item and dialog defaults"); p:onChapterSummariserPageRange()
+step("page range: end after current page refused"); rangeDialog(tostring(pageOf(chapterStart("Chapter 4"))), tostring(cur + 1))
+step("page range: start after end refused"); rangeDialog(tostring(cur), tostring(cur - 1))
+step("page range: not a number"); rangeDialog("abc", tostring(cur))
+step("page range: page 0"); rangeDialog("0", tostring(cur))
+step("page range: start of chapter to current page"); CONFIG.gemini = guarded()
+rangeDialog(tostring(pageOf(chapterStart("Chapter 4"))), tostring(cur)); checkSent(pageOf(chapterStart("Chapter 4")), cur)
+step("page range: single earlier page"); CONFIG.gemini = guarded()
+rangeDialog(tostring(cur - 1), tostring(cur - 1)); checkSent(cur - 1, cur - 1)
+step("page range: across chapters"); CONFIG.gemini = guarded()
+rangeDialog(tostring(pageOf(chapterStart("Chapter 2"))), tostring(cur)); checkSent(pageOf(chapterStart("Chapter 2")), cur)
+step("page range: very long range is split"); CONFIG.gemini = guarded()
+rangeDialog("2", tostring(cur)); checkSent(2, cur)
+step("page range: cancel"); p:onChapterSummariserPageRange(); lastShown("MultiInputDialog").buttons[1][1].callback()
+CONFIG.gemini = defaultGemini
+
 -- Final saved data.
 step("saved data")
 local function deepcopy(v) if type(v) ~= "table" then return v end local o = {} for k, x in pairs(v) do o[k] = deepcopy(x) end return o end
