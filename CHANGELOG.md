@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.5 (Summarise Page Range)
+
+- New **Summarise Page Range** option (menu and gesture). Enter a start and end page to get a detailed recap of just those pages, at the chosen summary length. The boxes start filled in with the first page of the current chapter and the page you are on.
+- The end page cannot be after the page you are on, so nothing unread is sent to Gemini. Other invalid entries (letters, page 0, start after end) get a plain message.
+- Temporary like This Chapter So Far: nothing is saved, and existing Book Memory for earlier chapters is used only as background, never filled in or changed.
+- Long ranges are split into sections and combined, as for long chapters, and use the busy-retry from 2.1.4.
+- Existing menus, gestures and prompts are unchanged.
+
 ## 2.1.4 (try again when Gemini is busy)
 
 - When Google replies that Gemini is busy or briefly unavailable (HTTP 500, 502, 503 or 504, for example "spikes in demand"), the plugin now waits and tries the same request again, up to three more times (after about 10, 30 and 60 seconds). Only if every attempt is refused does it show the message. A busy reply means Google did not process the request, so trying again does not cost extra.

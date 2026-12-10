@@ -2,7 +2,7 @@
 
 An EPUB-focused KOReader plugin for readers who want to revisit chapters, keep track of a novel's story, and refresh their memory without leaving the book.
 
-**Current version:** 2.1.4  
+**Current version:** 2.1.5  
 **AI model:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)  
 **Document format:** EPUB
 
@@ -14,8 +14,9 @@ An EPUB-focused KOReader plugin for readers who want to revisit chapters, keep t
 - **Brief Chapter Summary** — open the brief chapter summaries held in Book Memory.
 - **Chapter Progress List** — review chapter progress and which chapter summaries have been generated.
 - **This Chapter So Far** — generate a temporary recap of the current chapter up to the current reading position. This result is not saved and does not update Book Memory or Chapter Progress.
+- **Summarise Page Range** — choose a start and end page and get a detailed recap of just those pages, at your chosen summary length. Useful for books with long chapters or sections that are not in the table of contents. The end page cannot be after the page you are on, so nothing unread is sent. Like This Chapter So Far, it is temporary and is not saved.
 - **Settings** — store the Gemini API key and choose the length for detailed chapter recaps: Short (125–175 words), Standard (250–300 words), or Extended (400–450 words). Standard is the default.
-- **Gesture shortcuts** — assign the chapter picker, Summarise Previous Chapter, Brief Chapter Summary, and This Chapter So Far actions to KOReader gestures.
+- **Gesture shortcuts** — assign the chapter picker, Summarise Previous Chapter, Brief Chapter Summary, and This Chapter So Far and Summarise Page Range actions to KOReader gestures.
 
 The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Memory]` for chapters with Book Memory. Chapters without either remain unlabelled.
 
@@ -25,7 +26,7 @@ The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Mem
 - Version **2.1.2** makes chapter detection work across many more table-of-contents layouts. It was checked against 152 real EPUBs; see `tests/`.
 - Version **2.1.1** fixes chapter detection in books with numbered chapters under Part headings (such as *Lonesome Dove*). See `COMPATIBILITY.md` for its testing status.
 - Version **2.1.0** fixes a stuck "A Gemini operation is already in progress" message and reorganises the code; features and behaviour are otherwise unchanged. 
-- Version **2.1.4** has been tested by the maintainer on **KOReader 2026.07.01** running on a **Kindle Paperwhite 4**, including chapter detection on the books that showed the 2.1.0 bug, This Chapter So Far, the previous-chapter gesture, Delete Saved Summary and normal recap generation. Version 2.0.0 was tested on the same setup across all features and summary lengths. Other devices and KOReader versions have not been independently verified.
+- Version **2.1.5** (Summarise Page Range) and version **2.1.4** have been tested by the maintainer on **KOReader 2026.07.01** running on a **Kindle Paperwhite 4**, including chapter detection on the books that showed the 2.1.0 bug, This Chapter So Far, the previous-chapter gesture, Delete Saved Summary and normal recap generation. Version 2.0.0 was tested on the same setup across all features and summary lengths. Other devices and KOReader versions have not been independently verified.
 - Device-specific network and reading-position behaviour may differ. Reports from other Kindle models, Kobo and other devices are welcome; see Reporting issues below.
 
 ## Installation
@@ -52,7 +53,7 @@ The project is intended to be discoverable by KOReader community plugin managers
 3. Paste and save your key.
 4. Generate a recap when ready.
 
-In **Settings → Detailed Summary Length**, choose Short (125–175 words), Standard (250–300 words), or Extended (400–450 words). Standard is selected by default. Each option has a deliberately separated target and level of detail: Short aims for about 150 words and includes only the essential story events; Standard aims for about 275 words and gives a balanced account of the main sequence; Extended aims for about 425 words and provides a fuller chronological retelling with more context, significant conversations, clues, and secondary developments. Targets are approximate rather than absolute; a chapter with too little narrative should receive a shorter faithful recap rather than invented or padded content. The preference affects detailed chapter recaps only; Book Memory notes, Brief Chapter Summary, and This Chapter So Far keep their existing lengths.
+In **Settings → Detailed Summary Length**, choose Short (125–175 words), Standard (250–300 words), or Extended (400–450 words). Standard is selected by default. Each option has a deliberately separated target and level of detail: Short aims for about 150 words and includes only the essential story events; Standard aims for about 275 words and gives a balanced account of the main sequence; Extended aims for about 425 words and provides a fuller chronological retelling with more context, significant conversations, clues, and secondary developments. Targets are approximate rather than absolute; a chapter with too little narrative should receive a shorter faithful recap rather than invented or padded content. The preference affects detailed chapter recaps and Summarise Page Range only; Book Memory notes, Brief Chapter Summary, and This Chapter So Far keep their existing lengths.
 
 The plugin uses the fixed model ID `gemini-3.5-flash-lite`. The maintainer selected Flash-Lite after testing because it gave more reliable results for this plugin's chapter summaries. The model is not user-selectable in the interface.
 
@@ -78,6 +79,7 @@ When you request a generation, the plugin sends Google the prompt and the releva
 - Saved chapter recaps and Book Memory are stored locally in KOReader settings files. The plugin does not send those files to a separate service.
 - The plugin does not retain the full extracted chapter text as its summary cache; the local recap cache stores generated summaries and source fingerprints.
 - **This Chapter So Far** is temporary: its generated result is not written to the summary cache, Book Memory, or Chapter Progress.
+- **Summarise Page Range** is temporary in the same way. It sends only the pages you chose, never anything after the page you are on, and uses existing earlier-chapter notes for background without adding to them.
 - When the curl transport is used, the request body and a short-lived curl configuration are written to temporary files for the HTTPS request and normally removed when the request finishes. An abrupt device or process failure could interrupt cleanup. The API key is sent in an HTTPS request header, not as part of the URL.
 
 Google's current pricing page marks Gemini 3.5 Flash-Lite free-tier prompts as used to improve Google's products, while paid-tier prompts are marked as not used for product improvement. This can change, so check Google's [Gemini API pricing page](https://ai.google.dev/gemini-api/docs/pricing) and [usage-policy / abuse-monitoring documentation](https://ai.google.dev/gemini-api/docs/usage-policies) before sending book text. Google also describes limited human review of content flagged for abuse monitoring. Do not use this plugin with material you are not entitled to submit to the service.

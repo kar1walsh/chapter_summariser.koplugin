@@ -42,6 +42,11 @@ function M:addToMainMenu(menu_items)
                 callback = function() self:onChapterSummariserThisChapterSoFar() end,
             },
             {
+                text = _("Summarise Page Range"),
+                keep_menu_open = true,
+                callback = function() self:onChapterSummariserPageRange() end,
+            },
+            {
                 text = _("Settings"),
                 keep_menu_open = true,
                 callback = function() self:openSettingsMenu() end,

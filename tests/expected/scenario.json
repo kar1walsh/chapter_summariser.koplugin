@@ -16,6 +16,10 @@
   "ac472c292750e321"
  ],
  [
+  "action: \"chapter_summariser_page_range=ChapterSummariserPageRange\"",
+  "13a870d5e3755685"
+ ],
+ [
   "STEP: \"main menu\"",
   "895188e72abe1874"
  ],
@@ -34,6 +38,10 @@
  [
   "menuitem: \"This Chapter So Far\"",
   "2aaf5c26314c0349"
+ ],
+ [
+  "menuitem: \"Summarise Page Range\"",
+  "71086fb45b37566f"
  ],
  [
   "menuitem: \"Settings\"",
@@ -816,6 +824,194 @@
   "bed22d15b7771158"
  ],
  [
+  "STEP: \"page range: menu item and dialog defaults\"",
+  "ed9f8bb70d2477a3"
+ ],
+ [
+  "show: [[\"kind\", \"MultiInputDialog\"], [\"title\", \"Summarise Page Range\"]]",
+  "e159768b5f1c6a5f"
+ ],
+ [
+  "STEP: \"page range: end after current page refused\"",
+  "6d067bef051db230"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"The end page can't be after the page you're on (page 4135). This avoids spoilers.\"]]",
+  "f6aa40cc92d68163"
+ ],
+ [
+  "STEP: \"page range: start after end refused\"",
+  "48977ff215e2f262"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"The start page must be the same as or before the end page.\"]]",
+  "280ae275c8d4eb67"
+ ],
+ [
+  "STEP: \"page range: not a number\"",
+  "41f409d216edc74d"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Please enter whole page numbers in both boxes.\"]]",
+  "2ce8b9f0c61ef17d"
+ ],
+ [
+  "STEP: \"page range: page 0\"",
+  "56fa5c30c8109f8d"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"The first page of the book is page 1.\"]]",
+  "d15a09bdecae410e"
+ ],
+ [
+  "STEP: \"page range: start of chapter to current page\"",
+  "c06045789afde5a1"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "close: \"MultiInputDialog\"",
+  "d8fb7c25b78b3bd2"
+ ],
+ [
+  "progress: \"Summarising pages…\"",
+  "e49b348fadaebd51"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember what they have read ",
+  "345fa0ff56425ad9"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 3 to Chapter 4\\nPages 4133–4135\\n\\nHeading\\nRecap 32: aph 12: Alice met Bob near the old mill\"], [\"title\", \"Page Rang",
+  "070c6e6d2ed64894"
+ ],
+ [
+  "spoilercheck: [[\"exactly_the_chosen_pages\", true], [\"requests_with_text\", 1]]",
+  "39b29dc95f177ccb"
+ ],
+ [
+  "STEP: \"page range: single earlier page\"",
+  "f3551bb6d30d89d2"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "close: \"MultiInputDialog\"",
+  "d8fb7c25b78b3bd2"
+ ],
+ [
+  "progress: \"Summarising pages…\"",
+  "e49b348fadaebd51"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember what they have read ",
+  "732f2f2e4ee0a1de"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 4\\nPage 4134\\n\\nHeading\\nRecap 33: missing key. She suspected Carol, though\"], [\"title\", \"Page Range Summary\"]]",
+  "95c3fe2a11d4e482"
+ ],
+ [
+  "spoilercheck: [[\"exactly_the_chosen_pages\", true], [\"requests_with_text\", 1]]",
+  "39b29dc95f177ccb"
+ ],
+ [
+  "STEP: \"page range: across chapters\"",
+  "a2a65051583e8162"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "close: \"MultiInputDialog\"",
+  "d8fb7c25b78b3bd2"
+ ],
+ [
+  "progress: \"Summarising pages…\"",
+  "e49b348fadaebd51"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember what they have read ",
+  "9d7ef58f4a50cfba"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 1 to Chapter 4\\nPages 4126–4135\\n\\nHeading\\nRecap 34: apter 1 paragraph 12: Alice met Bob near\"], [\"title\", \"Page Ran",
+  "b5888da6d4453e65"
+ ],
+ [
+  "spoilercheck: [[\"exactly_the_chosen_pages\", true], [\"requests_with_text\", 1]]",
+  "39b29dc95f177ccb"
+ ],
+ [
+  "STEP: \"page range: very long range is split\"",
+  "d14901960d5ace32"
+ ],
+ [
+  "rangedialog: [[\"from\", \"4133\"], [\"title\", \"Summarise Page Range\"], [\"to\", \"4135\"], [\"to_label\", \"To page (up to 4135)\"]]",
+  "f96cf3d082684a50"
+ ],
+ [
+  "close: \"MultiInputDialog\"",
+  "d8fb7c25b78b3bd2"
+ ],
+ [
+  "progress: \"Summarising pages…\"",
+  "e49b348fadaebd51"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are preparing source-grounded notes from one consecutive section of a longer passage of ",
+  "5afc49b722f9f8a6"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are preparing source-grounded notes from one consecutive section of a longer passage of ",
+  "81ca2316e9a6b7c3"
+ ],
+ [
+  "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"Combine the following notes, which are already in the original order, into one accurate and ",
+  "5304269d3c38c239"
+ ],
+ [
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Pages 2–4135\\n\\nHeading\\nRecap 37: Combine the following notes, which are a\"], [\"title\", \"Page Range Summary\"]]",
+  "aab8982e669fa38d"
+ ],
+ [
+  "spoilercheck: [[\"exactly_the_chosen_pages\", true], [\"requests_with_text\", 2]]",
+  "dc021d700dc3a3b0"
+ ],
+ [
+  "STEP: \"page range: cancel\"",
+  "d5840ac251bf9d31"
+ ],
+ [
+  "show: [[\"kind\", \"MultiInputDialog\"], [\"title\", \"Summarise Page Range\"]]",
+  "e159768b5f1c6a5f"
+ ],
+ [
+  "close: \"MultiInputDialog\"",
+  "d8fb7c25b78b3bd2"
+ ],
+ [
   "STEP: \"saved data\"",
   "f019f69748ff7452"
  ],
@@ -824,12 +1020,12 @@
   "075f89aa86b4ec34"
  ],
  [
-  "gemini_calls: 31",
-  "d3d031513ea42f0f"
+  "gemini_calls: 37",
+  "5b0d5ffbdb9b57c1"
  ],
  [
-  "reader_position: 2068473",
-  "be854648aebec402"
+  "reader_position: 2067230",
+  "668035c4e4b14622"
  ],
  [
   "wifi wifi: \"callback dropped (offline / prompt declined)\"",
@@ -844,8 +1040,8 @@
   "366ed362198a362b"
  ],
  [
-  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 32: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
-  "923462184d890442"
+  "wifi show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter 5\\nPage 2 of 4\\n\\nHeading\\nRecap 38: Chapter 5 paragraph 1: Alice met Bob nea\"], [\"title\", \"This Chapter So Far\"]]",
+  "90c0fdfc0c370e39"
  ],
  [
   "wifi show: [[\"items\", [\"Cover  ·  p. 1\", \"Foreword  ·  p. 1  [Recap]\", \"Chapter 1  ·  p. 4122  [Memory]\", \"Chapter 2  ·  p. 4126  [Memory]\", \"Chapter 3  ·  p. 4129  [Recap",
