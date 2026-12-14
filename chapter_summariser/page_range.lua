@@ -16,7 +16,6 @@ local estimateInputTokens = common.estimateInputTokens
 local splitIntoSections = common.splitIntoSections
 local SINGLE_REQUEST_ESTIMATE_LIMIT = common.SINGLE_REQUEST_ESTIMATE_LIMIT
 local CHUNK_TARGET_BYTES = common.CHUNK_TARGET_BYTES
-local MEMORY_VERSION = common.MEMORY_VERSION
 
 local M = {}
 
@@ -71,7 +70,7 @@ function M:generatePageRangeSummary(api_key, prior_context, range_text)
     -- A very long range: one request per section, then one to combine them.
     local chunks = splitIntoSections(range_text, CHUNK_TARGET_BYTES, true)
     if not chunks or #chunks < 2 then
-        return nil, _("These pages are too long for one request and could not be divided safely. Try a shorter range. Nothing was sent.")
+        return nil, _("These pages are too long to send safely. Try a shorter range.")
     end
     local section_notes = {}
     for i, chunk in ipairs(chunks) do
@@ -98,6 +97,7 @@ end
 
 function M:runPageRangeSummary(api_key, heading, prior_context, range_text)
     self:runGeminiTask{
+        label = heading:match("[^\n]*$"),
         progress_text = _("Summarising pages…"),
         log_label = "Page Range subprocess",
         start_failed = _("KOReader could not start Summarise Page Range. Details: "),
@@ -117,10 +117,12 @@ function M:runPageRangeSummary(api_key, heading, prior_context, range_text)
                 return
             end
             -- Temporary: nothing is cached and Book Memory is not changed.
-            UIManager:show(TextViewer:new{
-                title = _("Page Range Summary"),
-                text = heading .. "\n\n" .. formatSummaryForReader(result.summary),
-            })
+            self:presentRecap(function()
+                UIManager:show(TextViewer:new{
+                    title = _("Page Range Summary"),
+                    text = heading .. "\n\n" .. formatSummaryForReader(result.summary),
+                })
+            end)
         end,
     }
 end
@@ -171,9 +173,8 @@ function M:summarisePageRange(doc, toc, story_entries, from_page, to_page, curre
     local end_index = self:getStoryIndexAtXPointer(doc, story_entries, end_xpointer)
     local prior_context = ""
     if start_index then
-        local book_key, signature = self:getBookMemoryIdentity(doc, toc)
-        local record = self.book_memories and self.book_memories[book_key]
-        if type(record) == "table" and record.signature == signature and record.version == MEMORY_VERSION then
+        local record = self:findBookMemoryRecord(doc, toc)
+        if record then
             prior_context = self:buildPriorBriefContext(record, story_entries, start_index)
         end
     end

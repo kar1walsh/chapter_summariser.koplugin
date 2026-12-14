@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.2.0
+
+### Keep reading while it works
+
+- Where curl is available (as on Kindle), recaps are made in the background. A short note says so, and you carry on reading.
+- When it is ready a box offers **Read now** or **Later**. Until you open it, **Read recap** sits at the top of the plugin menu. This Chapter So Far and Page Range are not saved, so they are lost if KOReader is closed first.
+- **Stop generating** in the plugin menu cancels it, keeping any finished chapters. The menu also shows how far a catch-up has got and whether Google is busy.
+- The Kindle is kept awake while a request is out. Closing the book does not stop it.
+- Devices without curl show the cancellable progress screen as before.
+
+### Screens and menus
+
+- On devices without curl, the progress screen says when Google is busy and which try it is on.
+- The chapter list opens at the chapter you are reading.
+- Recaps have **Previous chapter** and **Next chapter** buttons. Next only reaches chapters you have finished.
+- Book Memory, the list of brief summaries and the saved recap choices stay open, so Back returns to them.
+- Settings is a normal KOReader menu with a tick beside the chosen length.
+- A recap that needs more than 5 Gemini requests asks before starting.
+- Shorter on-screen messages.
+- **Summarise Page Range** now sits above **This Chapter So Far** in the menu.
+- No Q, W, E… letter boxes beside the lists on devices with a keyboard.
+
+### Recaps
+
+- Story chapters are now recapped with the same detailed instructions as other sections (source fidelity, what to keep and leave out, length and layout). Before, they used a shorter set inside the Book Memory request. Still one request per chapter.
+- Requests that only catch up earlier chapters no longer carry recap instructions, so they are less than half the length.
+- Recaps are now told to keep revelations that come through backstory, to keep separate discoveries separate, and to say whose conclusion an unconfirmed claim is.
+- Saved recaps are kept; use Generate Again to redo one with the new instructions.
+
+### Reliability
+
+- Book Memory is no longer erased when a book file or its table of contents changes (for example a book re-sent from Calibre). Notes are reused for every chapter whose text is the same, even if it has moved. Notes that no longer match are set aside, not deleted.
+- Catching up Book Memory now saves after each request. Cancelling or a failure keeps the finished chapters, and the progress screen shows how far it has got.
+- The last chapter now ends before back pages listed in the table of contents (About the Author, Acknowledgements, Afterword, excerpts and the like). A saved recap of a last chapter that included them is generated again the next time you open it.
+- Brief chapter summaries are no longer garbled ("4 A. M. ,") or cut off after 55 words; when one has to be shortened it keeps the chapter's ending. Notes already saved keep their old wording until that chapter is summarised again.
+
 ## 2.1.5 (Summarise Page Range)
 
 - New **Summarise Page Range** option (menu and gesture). Enter a start and end page to get a detailed recap of just those pages, at the chosen summary length. The boxes start filled in with the first page of the current chapter and the page you are on.

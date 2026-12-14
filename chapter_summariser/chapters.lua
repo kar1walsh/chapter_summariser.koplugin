@@ -34,7 +34,7 @@ end
 function M:getTOC(doc)
     local ok, raw_toc = pcall(doc.getToc, doc)
     if not ok or type(raw_toc) ~= "table" or #raw_toc == 0 then
-        showMessage(_("This EPUB has no usable table of contents. Try KOReader's alternative table of contents, then reopen the book."))
+        showMessage(_("No usable table of contents. Try KOReader's alternative one, then reopen."))
         return nil
     end
 
@@ -159,8 +159,25 @@ local function storyEntry(toc_index, entry)
     }
 end
 
-function M:getStoryEntries(toc)
-    toc = toc or {}
+-- Pages after the story: author notes, adverts, a preview of another book.
+-- Only clear cases, so a closing section such as "Coda" is never cut off.
+local function isBackPages(title)
+    local t = lowerTrim(title)
+    local patterns = {
+        "^about ", "^copyright", "acknowledg", "afterword", "^author.?s note", "^author’s note",
+        "^author.?s statement", "^author’s statement", "^by %a", "^also by", "^books by",
+        "^other books", "^appendix", "^glossary", "^notes$", "^final notes$", "^endnotes",
+        "^bibliography", "^references$", "^index$", "^permissions", "^praise", "excerpt",
+        "teaser", "don.?t miss", "don’t miss", "newsletter", "^advertisement", "^danksagung",
+        "^impressum",
+    }
+    for unused, pattern in ipairs(patterns) do
+        if t:match(pattern) then return true end
+    end
+    return false
+end
+
+local function findStoryEntries(toc)
 
     -- 1. Explicit numbered chapter labels, plus prologues, epilogues and
     -- interludes, in their table-of-contents order.
@@ -279,6 +296,25 @@ function M:getStoryEntries(toc)
     return inferred
 end
 
+function M:getStoryEntries(toc)
+    toc = toc or {}
+    local story_entries = findStoryEntries(toc)
+    -- Note where the back pages begin, so the last chapter ends there.
+    local last = story_entries[#story_entries]
+    if last then
+        for i = last.toc_index + 1, #toc do
+            local entry = toc[i]
+            if (tonumber(entry.depth) or 1) <= (tonumber(last.depth) or 1) and isBackPages(entry.title) then
+                last.back_pages_xpointer = entry.xpointer
+                last.back_pages_title = entry.title
+                last.back_pages_fallback = entry.page_fallback
+                break
+            end
+        end
+    end
+    return story_entries
+end
+
 local function getDocumentEndXPointer(doc)
     -- Ask the EPUB engine for the true document end. Each probe is guarded,
     -- and the current reading position is restored before returning.
@@ -355,6 +391,10 @@ function M:findStoryEndBoundary(doc, story_entries, story_index)
     if next_entry and next_entry.xpointer then
         return next_entry.xpointer, next_entry.title, next_entry.page_fallback
     end
+    local last = story_entries and story_entries[story_index]
+    if last and last.back_pages_xpointer then
+        return last.back_pages_xpointer, last.back_pages_title, last.back_pages_fallback
+    end
     return getDocumentEndXPointer(doc), nil, false
 end
 
@@ -404,7 +444,7 @@ end
 function M:describeFirstStoryChapter(story_entries)
     local first = story_entries and story_entries[1]
     if not first then
-        return _("No story chapters were found in this book's table of contents. If this is wrong, please report the book.")
+        return _("No story chapters found in this book's table of contents.")
     end
     return _("Chapter Summariser found ") .. tostring(#story_entries) .. _(" chapters; the first is “")
         .. tostring(first.title) .. _("”. If that looks wrong for this book, please report it.")
@@ -432,7 +472,7 @@ end
 -- from ever entering a later chapter that starts on the same page.
 function M:getThisChapterSoFarPosition(doc, story_entries)
     if type(doc.getPageFromXPointer) ~= "function" or type(doc.getPageXPointer) ~= "function" then
-        return nil, nil, nil, nil, _("This KOReader EPUB reader does not expose the page-position functions needed for a spoiler-safe reading-position recap. Nothing was sent.")
+        return nil, nil, nil, nil, _("This book view can't report page positions, so nothing was sent.")
     end
 
     local ok_current, current_xpointer = pcall(doc.getXPointer, doc)
@@ -481,7 +521,7 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
     for i, entry in ipairs(story_entries or {}) do
         local compared, order = pcall(doc.compareXPointers, doc, entry.xpointer, current_xpointer)
         if not compared then
-            return nil, nil, nil, nil, _("KOReader could not compare your reading position with chapter boundaries. Nothing was sent.")
+            return nil, nil, nil, nil, _("Your reading position couldn't be checked, so nothing was sent.")
         end
         if order == 0 or order == 1 then
             current_index = i
@@ -511,7 +551,7 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
 
     local start_compare_ok, start_vs_cutoff = pcall(doc.compareXPointers, doc, story_entry.xpointer, cutoff_xpointer)
     if not start_compare_ok or start_vs_cutoff ~= 1 then
-        return nil, nil, nil, nil, _("There isn't enough readable text in the current chapter yet. Turn further into the chapter and try again. Nothing was sent.")
+        return nil, nil, nil, nil, _("Not enough of this chapter read yet. Read a bit further and try again.")
     end
 
     local chapter_page, chapter_last_page
@@ -536,6 +576,10 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
                     pages_in_chapter = pages_in_chapter + 1
                 end
             end
+        end
+        -- Reading the back pages counts as the chapter's last page.
+        if page_in_chapter and cutoff_xpointer == chapter_end_xpointer and current_page >= chapter_last_page then
+            page_in_chapter = math.min(page_in_chapter, pages_in_chapter)
         end
         if page_in_chapter then pages_in_chapter = math.max(pages_in_chapter, page_in_chapter) end
     end

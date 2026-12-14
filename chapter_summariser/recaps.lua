@@ -13,7 +13,6 @@ local estimateInputTokens = common.estimateInputTokens
 local splitIntoSections = common.splitIntoSections
 local SINGLE_REQUEST_ESTIMATE_LIMIT = common.SINGLE_REQUEST_ESTIMATE_LIMIT
 local CHUNK_TARGET_BYTES = common.CHUNK_TARGET_BYTES
-local MEMORY_VERSION = common.MEMORY_VERSION
 
 local M = {}
 
@@ -35,7 +34,7 @@ function M:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapt
         return nil, _("Could not divide the text read so far safely. Nothing was sent.")
     end
     if #chunks < 2 then
-        return nil, _("The current reading portion is too large for one safe request and could not be divided. Nothing was sent.")
+        return nil, _("Too much text for one request, and it couldn't be split. Nothing was sent.")
     end
 
     local section_notes = {}
@@ -56,7 +55,7 @@ function M:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapt
                 .. _(". No retry was made. Earlier requests may already have used quota. Details: ") .. tostring(err)
         end
         if metadata and metadata.partial then
-            return nil, _("Gemini returned an incomplete section. No retry was made. Earlier requests may already have used quota.")
+            return nil, _("Gemini's reply was cut off partway. Nothing was retried.")
         end
         section_notes[#section_notes + 1] = trimText(response)
     end
@@ -64,7 +63,7 @@ function M:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapt
     local merge_prompt = self:buildThisChapterSoFarMergePrompt(chapter_title, prior_context, section_notes)
     local merged, err, metadata = self:callGemini(api_key, merge_prompt)
     if not merged then
-        return nil, _("The read portion was noted, but the final recap could not be completed. No retry was made. Details: ") .. tostring(err)
+        return nil, _("The final recap couldn't be completed. Nothing was retried. Details: ") .. tostring(err)
     end
     if metadata and metadata.partial then
         return nil, _("Gemini returned an incomplete final recap. No retry was made.")
@@ -74,10 +73,11 @@ end
 
 function M:runThisChapterSoFar(api_key, chapter_title, position_label, prior_context, chapter_text)
     self:runGeminiTask{
+        label = _("This Chapter So Far"),
         progress_text = _("Generating This Chapter So Far…"),
         log_label = "This Chapter So Far subprocess",
         start_failed = _("KOReader could not start This Chapter So Far. No retry was made. Details: "),
-        interrupted = _("This Chapter So Far was interrupted. Google may already have received a request. Nothing was retried."),
+        interrupted = _("Stopped. Google may still have received the request."),
         work = function()
             local summary, err = self:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapter_text)
             if type(summary) ~= "string" or summary == "" then
@@ -95,10 +95,12 @@ function M:runThisChapterSoFar(api_key, chapter_title, position_label, prior_con
             -- This is intentionally temporary: no recap cache, Book Memory, or
             -- settings file is touched by this operation.
             local body = chapter_title .. "\n" .. position_label .. "\n\n" .. formatSummaryForReader(result.summary)
-            UIManager:show(TextViewer:new{
-                title = _("This Chapter So Far"),
-                text = body,
-            })
+            self:presentRecap(function()
+                UIManager:show(TextViewer:new{
+                    title = _("This Chapter So Far"),
+                    text = body,
+                })
+            end)
         end,
     }
 end
@@ -124,11 +126,7 @@ function M:openThisChapterSoFar(doc, toc, story_entries)
 
     -- Read only existing notes from chapters before the current one. Do not
     -- backfill, consult the current chapter's full recap/memory, or save anything.
-    local book_key, signature = self:getBookMemoryIdentity(doc, toc)
-    local record = self.book_memories and self.book_memories[book_key]
-    if type(record) ~= "table" or record.signature ~= signature or record.version ~= MEMORY_VERSION then
-        record = nil
-    end
+    local record = self:findBookMemoryRecord(doc, toc)
     local prior_context = self:buildPriorBriefContext(record, story_entries, current_index)
 
     local position_label = _("Up to the current page")
@@ -155,7 +153,7 @@ function M:planChapterRequests(chapter_title, chapter_text)
         return nil, _("Could not split this chapter safely. Nothing was sent.")
     end
     if #chunks < 2 then
-        return nil, _("This chapter is larger than the single-request safety estimate, but could not be divided into usable sections. Nothing was sent.")
+        return nil, _("This chapter is too long for one request and couldn't be split. Nothing was sent.")
     end
     return chunks
 end
@@ -191,10 +189,11 @@ end
 
 function M:runSummaryGeneration(api_key, chapter_title, book_title, chunks, cache_key, source_fingerprint)
     self:runGeminiTask{
+        label = chapter_title,
         progress_text = _("Generating recap…"),
         log_label = "background task",
         start_failed = _("KOReader could not start the Gemini task. No retry was made. Details: "),
-        interrupted = _("The Gemini operation was interrupted. Google may already have received the request. Nothing was retried."),
+        interrupted = _("Stopped. Google may still have received the request."),
         work = function()
             local summary, err, metadata = self:generateChapterSummary(api_key, chapter_title, chunks)
             if type(summary) ~= "string" or summary == "" then
@@ -243,7 +242,9 @@ function M:showSummaryResult(result, chapter_title, book_title, cache_key, sourc
         if result.warning and result.warning ~= "" then
             display_text = display_text .. "\n\n" .. tostring(result.warning)
         end
-        self:displaySummary(chapter_title, book_title, display_text, false)
+        self:presentRecap(function(plugin)
+            plugin:displaySummary(chapter_title, book_title, display_text, false)
+        end)
         return
     end
 
@@ -255,10 +256,12 @@ function M:showSummaryResult(result, chapter_title, book_title, cache_key, sourc
             .. tostring(result.section_count or "?")
             .. _(" was received. This is not a complete chapter recap. No retry was made.")
     else
-        partial_notice = _("PARTIAL RECAP: Gemini returned an incomplete generation. This text may be incomplete. No retry was made.")
+        partial_notice = _("PARTIAL RECAP: Gemini's reply was cut off, so this may be incomplete.")
     end
     display_text = formatSummaryForReader(display_text) .. "\n\n" .. partial_notice
-    UIManager:show(TextViewer:new{ title = chapter_title .. " — " .. book_title .. _(" (partial)"), text = display_text })
+    self:presentRecap(function()
+        UIManager:show(TextViewer:new{ title = chapter_title .. " — " .. book_title .. _(" (partial)"), text = display_text })
+    end)
     if result.warning and result.warning ~= "" then
         logger.warn("ChapterSummariser: partial recap:", tostring(result.warning))
     end
@@ -297,7 +300,8 @@ function M:summariseSelectedChapter(doc, toc, entry, text, story_entries, story_
     end
 
     if cached then
-        self:showCachedSummaryMenu(cached, entry.title, book_title, generate_again, cache_key)
+        self:showCachedSummaryMenu(cached, entry.title, book_title, generate_again, cache_key,
+            story_index and entry or nil)
         return
     end
 

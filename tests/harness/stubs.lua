@@ -24,7 +24,7 @@ def("datastorage", { getSettingsDir = function() return "/fake/settings" end })
 def("device", { isKindle = function() return false end,
                 screen = { getWidth = function() return 1000 end } })
 def("ffi/util", { sleep = function(seconds) log("sleep", seconds) end })
-def("lfs", { attributes = function(path) return { size = 12345, modification = 1700000000 } end })
+def("lfs", { attributes = function(path) return { size = 12345, modification = CONFIG.mtime or 1700000000 } end })
 
 local SETTINGS_STORE = {}
 SETTINGS_STORE_REF = SETTINGS_STORE
@@ -52,6 +52,10 @@ local Menu = Widget:extend{ kind = "Menu" }
 local InputDialog = Widget:extend{ kind = "InputDialog" }
 local ConfirmBox = Widget:extend{ kind = "ConfirmBox" }
 local MultiInputDialog = Widget:extend{ kind = "MultiInputDialog" }
+function Menu:onMenuSelect(item)
+    if item.callback then item.callback() end
+    if self.close_callback then self.close_callback() end
+end
 function MultiInputDialog:getFields() return CONFIG.fields or {} end
 function MultiInputDialog:onShowKeyboard() end
 function InputDialog:getInputText() return CONFIG.input_text or "" end
@@ -75,7 +79,19 @@ def("ui/uimanager", {
         log("show", summary)
     end,
     close = function(_, w) log("close", w and w.kind) end,
+    scheduleIn = function(_, _, fn) SCHEDULED[#SCHEDULED + 1] = fn end,
+    preventStandby = function() STANDBY = STANDBY + 1 end,
+    allowStandby = function() STANDBY = STANDBY - 1 end,
 })
+SCHEDULED, STANDBY, CANCELLED = {}, 0, 0
+-- Runs what the plugin scheduled, one tick at a time.
+function runScheduled(ticks)
+    for _ = 1, ticks or 100 do
+        local fn = table.remove(SCHEDULED, 1)
+        if not fn then return end
+        fn()
+    end
+end
 
 PENDING_ONLINE = {}
 def("ui/network/manager", {
@@ -88,7 +104,9 @@ def("ui/trapper", {
     wrap = function(_, fn) fn() end,
     dismissableRunInSubprocess = function(_, fn, text)
         log("progress", text)
-        if CONFIG.dismiss then return false end
+        local dismiss = CONFIG.dismiss
+        if type(dismiss) == "function" then dismiss = dismiss(text) end
+        if dismiss then return false end
         return true, fn()
     end,
 })
@@ -101,6 +119,18 @@ local FakeGemini = {
         log("gemini", { model = model, key = api_key, prompt = prompt })
         return CONFIG.gemini(prompt, GEMINI_CALLS)
     end,
+    -- Background requests: only when a test turns CONFIG.background on.
+    canRunInBackground = function() return CONFIG.background == true end,
+    start = function(api_key, model, prompt)
+        GEMINI_CALLS = GEMINI_CALLS + 1
+        log("gemini", { model = model, key = api_key, prompt = prompt })
+        return { prompt = prompt, n = GEMINI_CALLS }
+    end,
+    poll = function(job)
+        if CONFIG.hold then return false end
+        return true, CONFIG.gemini(job.prompt, job.n)
+    end,
+    cancel = function() CANCELLED = CANCELLED + 1 end,
 }
 package.loaded["gemini_client"] = FakeGemini
 package.loaded["chapter_summariser/gemini_client"] = FakeGemini

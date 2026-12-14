@@ -26,7 +26,7 @@ local ChapterSummariser = WidgetContainer:extend{
     cache_file = DataStorage:getSettingsDir() .. "/chapter_summariser_cache.lua",
     memory_file = DataStorage:getSettingsDir() .. "/chapter_summariser_memory.lua",
     model = "gemini-3.5-flash-lite",
-    version = "2.1.5",
+    version = "2.2.0",
 }
 
 -- Each part adds its functions to the plugin. A name may only be defined once,
@@ -52,6 +52,7 @@ function ChapterSummariser:init()
     self.memory_settings = LuaSettings:open(self.memory_file)
     self.book_memories = self.memory_settings:readSetting("books", {})
     if type(self.book_memories) ~= "table" then self.book_memories = {} end
+    self:rememberInstance()
     self:onDispatcherRegisterActions()
     if self.ui and self.ui.menu then
         self.ui.menu:registerToMainMenu(self)

@@ -11,6 +11,12 @@ The maintainer has tested v1.1.5 on this setup and confirmed that the plugin is 
 
 The v1.1.7 development build adds a Summarise Previous Chapter menu item and assignable gesture, and capitalises the current-chapter label; the maintainer confirmed that functionality working on-device. The v1.1.9 development build reorganises the main menu, moves the Gemini key into Settings, and adds a saved detailed-summary-length preference; the maintainer confirmed the settings and other functionality working on-device, but reported that the length choices produced similar-sized recaps. The v1.1.10 development build revises only the detailed-recap prompts to make the three length choices more distinct. The revised prompts still need on-device testing.
 
+## Version 2.2.0
+
+- On-device test: the maintainer reported v2.2.0 working on a Kindle Paperwhite 4 with KOReader 2026.07.1. They were asked to check recaps being made while reading on, Recap ready and Read recap, Stop generating, closing the book mid-recap, and the Kindle staying awake.
+- Also checked in KOReader on a Mac with a stand-in for Google: the chapter list, Previous and Next, the Google busy screen, page turns during a recap and closing the book before it finished.
+- Devices without curl use the cancellable progress screen instead; that path has been checked only by the automated tests since this version.
+
 ## Version 2.1.5
 
 - On-device test: the maintainer reported Summarise Page Range working on a Kindle Paperwhite 4 with KOReader 2026.07.1, on a book whose numbered sections are not in the table of contents (dialog defaults, the end-after-current-page block, and summarising one section).
