@@ -88,7 +88,9 @@ def("ui/trapper", {
     wrap = function(_, fn) fn() end,
     dismissableRunInSubprocess = function(_, fn, text)
         log("progress", text)
-        if CONFIG.dismiss then return false end
+        local dismiss = CONFIG.dismiss
+        if type(dismiss) == "function" then dismiss = dismiss(text) end
+        if dismiss then return false end
         return true, fn()
     end,
 })

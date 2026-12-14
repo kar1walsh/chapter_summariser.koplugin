@@ -311,6 +311,9 @@ function M:applyMemoryUpdates(plan, updates)
                     notes[#notes + 1] = note
                 end
             end
+            -- A half-finished redo must not replace a finished note on the same text.
+            local old = record.chapters[tostring(chapter_index)]
+            if not (not complete and old and old.complete and old.source_fingerprint == meta.source_fingerprint) then
             record.chapters[tostring(chapter_index)] = {
                 chapter_index = chapter_index,
                 title = meta.title,
@@ -326,6 +329,7 @@ function M:applyMemoryUpdates(plan, updates)
                 memory_prompt_version = MEMORY_UPDATE_PROMPT_VERSION,
                 source_kind = grouped.source_kind or meta.source_kind or "chapter_text",
             }
+            end
         end
     end
     record.updated_at = os.time()

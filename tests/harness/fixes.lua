@@ -85,3 +85,62 @@ do
         doc:getTextFromXPointers(story[index].xpointer, cutoff):find("Bio", 1, true), nil)
     check("and never shows a page beyond the chapter", page, pages)
 end
+
+-- Catching up Book Memory --------------------------------------------------
+local json = require("json")
+local function memoryGemini(prompt)
+    local data = json.decode(prompt:match("INPUT DATA %(JSON%):\n(.*)$"))
+    local updates, target = {}, nil
+    for _, u in ipairs(data.source_units) do
+        updates[#updates + 1] = { unit_id = u.unit_id, memory_update = "Memory.", quick_note = "Note." }
+        if u.final_section_of_target then target = "Recap." end
+    end
+    return json.encode({ memory_updates = updates, target_summary = target }), nil, { partial = false }
+end
+
+local function fresh()
+    for path in pairs(SETTINGS_STORE_REF) do SETTINGS_STORE_REF[path] = nil end
+    for i = #SHOWN, 1, -1 do SHOWN[i] = nil end
+    CONFIG.gemini, CONFIG.dismiss, GEMINI_CALLS = memoryGemini, false, 0
+end
+local four = { { "Chapter 1", "One." }, { "Chapter 2", "Two." }, { "Chapter 3", "Three." }, { "Chapter 4", "Four." } }
+local function reader(doc)
+    local p = newPlugin(doc)
+    p.settings.data.gemini_api_key = "KEY"
+    return p
+end
+local function summarise(p, doc, chapter)
+    local toc = p:getTOC(doc)
+    local story = p:getStoryEntries(toc)
+    local text = p:extractChapterText(doc, story[chapter], p:findStoryEndBoundary(doc, story, chapter))
+    p:summariseSelectedChapter(doc, toc, story[chapter], text, story, chapter)
+end
+local function savedChapters(p, doc)
+    local toc = p:getTOC(doc)
+    local unused, record = p:getBookMemoryRecord(doc, toc)
+    local story, found = p:getStoryEntries(toc), {}
+    for i = 1, #story do
+        if p:hasChapterMemory(record, i, story[i]) then found[#found + 1] = i end
+    end
+    return table.concat(found, ",")
+end
+local function lastMessage()
+    for i = #SHOWN, 1, -1 do if SHOWN[i].kind == "InfoMessage" then return SHOWN[i].text end end
+end
+
+do
+    fresh()
+    local doc = book(four)
+    local p = reader(doc)
+    local progress = {}
+    CONFIG.dismiss = function(text) progress[#progress + 1] = text; return #progress == 3 end
+    summarise(p, doc, 4)
+    check("cancelling keeps the chapters already done", savedChapters(p, doc), "1,2")
+    check("progress says how far the catch-up is", progress[2] and progress[2]:find("2 of 4", 1, true) ~= nil, true)
+    check("cancel message says what was saved",
+        lastMessage() and lastMessage():find("2 earlier chapters", 1, true) ~= nil, true)
+    CONFIG.dismiss, GEMINI_CALLS = false, 0
+    summarise(p, doc, 4)
+    check("next time only the unfinished chapters are requested", GEMINI_CALLS, 2)
+    check("and the catch-up completes", savedChapters(p, doc), "1,2,3,4")
+end

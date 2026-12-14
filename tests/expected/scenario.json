@@ -136,16 +136,32 @@
   "ee656daff761b078"
  ],
  [
-  "progress: \"Generating recap…\"",
-  "72d36b756e438939"
+  "progress: \"Generating recap… (1 of 3)\\nTap to stop. Finished chapters are kept.\"",
+  "6ef29aeee9d6114f"
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
   "aaae50a390ade8dc"
  ],
  [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "progress: \"Generating recap… (2 of 3)\\nTap to stop. Finished chapters are kept.\"",
+  "8462b9b4a4314511"
+ ],
+ [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
   "83ae35530b26f1e0"
+ ],
+ [
+  "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
+  "31dda0797fda68ba"
+ ],
+ [
+  "progress: \"Generating recap… (3 of 3)\\nTap to stop. Finished chapters are kept.\"",
+  "21e208d39a7515e4"
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
