@@ -2,7 +2,7 @@
 
 An EPUB-focused KOReader plugin for readers who want to revisit chapters, keep track of a novel's story, and refresh their memory without leaving the book.
 
-**Current version:** 2.2.0  
+**Current version:** 2.3.0  
 **AI model:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)  
 **Document format:** EPUB
 
@@ -23,6 +23,7 @@ The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Mem
 ## Compatibility
 
 - Designed for KOReader and EPUB books.
+- Version **2.3.0** writes recaps in the book's language, with an Always English setting. Checked by the automated tests and one live German request; not yet tried on a device.
 - Version **2.2.0** makes recaps in the background so you can keep reading, adds Previous and Next chapter buttons, tidies the menus and keeps Book Memory when a book file changes. Tested by the maintainer on **KOReader 2026.07.01** on a **Kindle Paperwhite 4**.
 - Version **2.1.2** makes chapter detection work across many more table-of-contents layouts. It was checked against 152 real EPUBs; see `tests/`.
 - Version **2.1.1** fixes chapter detection in books with numbered chapters under Part headings (such as *Lonesome Dove*). See `COMPATIBILITY.md` for its testing status.

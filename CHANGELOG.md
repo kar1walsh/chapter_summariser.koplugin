@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.0
 
 - Recaps, brief notes and Book Memory are now written in the book's language, taken from the language recorded in the EPUB. If none is recorded, Gemini is asked to match the book's text. English books are asked exactly as before.
 - **Settings → Recap Language** can be set to **Always English** instead.
