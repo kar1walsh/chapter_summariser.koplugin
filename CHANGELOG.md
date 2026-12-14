@@ -4,6 +4,7 @@
 
 - Story chapters are now recapped with the same detailed instructions as other sections (source fidelity, what to keep and leave out, length and layout). Before, they used a shorter set inside the Book Memory request. Still one request per chapter.
 - Requests that only catch up earlier chapters no longer carry recap instructions, so they are less than half the length.
+- Recaps are now told to keep revelations that come through backstory, to keep separate discoveries separate, and to say whose conclusion an unconfirmed claim is.
 - Saved recaps are kept; use Generate Again to redo one with the new instructions.
 
 ## Unreleased (reliability fixes)

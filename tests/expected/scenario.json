@@ -165,7 +165,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "0483401b2a1ad95f"
+  "5d154f52e2c04b41"
  ],
  [
   "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
@@ -209,7 +209,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "32d29246cfd1badb"
+  "d17e411dc218bcc7"
  ],
  [
   "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
@@ -241,7 +241,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "7f593eab1dfd440a"
+  "81e37b08964fb783"
  ],
  [
   "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
@@ -381,7 +381,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember a chapter without re",
-  "bb68ce63218447cc"
+  "b7bd342637032937"
  ],
  [
   "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Half a recap\\n\\nPARTIAL RECAP: Gemini returned an incomplete generation. This text may be incomplete. No retry was made.\"], [",
@@ -405,7 +405,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember a chapter without re",
-  "f9800f2037263fdd"
+  "139052fbf7ce9418"
  ],
  [
   "flush: \"/fake/settings/chapter_summariser_cache.lua\"",
@@ -429,7 +429,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "85ef5216b56cf5ae"
+  "6c95417e1daf9ec6"
  ],
  [
   "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"HTTP 429 quota\"]]",
@@ -449,7 +449,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "85ef5216b56cf5ae"
+  "6c95417e1daf9ec6"
  ],
  [
   "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Gemini returned a response, but its Book Memory data could not be read. No memory was saved for this response. No retry was ",
@@ -485,7 +485,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You write accurate, readable literary recaps that help someone remember a chapter without re",
-  "bb68ce63218447cc"
+  "b7bd342637032937"
  ],
  [
   "logwarn: \"ChapterSummariser: background task exception:\"",
@@ -537,7 +537,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "85ef5216b56cf5ae"
+  "6c95417e1daf9ec6"
  ],
  [
   "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
@@ -617,7 +617,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "e5495163720e603a"
+  "95f5bf30425a56a2"
  ],
  [
   "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
@@ -813,7 +813,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "85ef5216b56cf5ae"
+  "6c95417e1daf9ec6"
  ],
  [
   "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 10 s\"",
@@ -825,7 +825,7 @@
  ],
  [
   "gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "85ef5216b56cf5ae"
+  "6c95417e1daf9ec6"
  ],
  [
   "flush: \"/fake/settings/chapter_summariser_memory.lua\"",
@@ -1069,7 +1069,7 @@
  ],
  [
   "wifi gemini: [[\"key\", \"KEY123\"], [\"model\", \"gemini-3.5-flash-lite\"], [\"prompt\", \"You are the chronological story-memory and chapter-recap engine for an EPUB reader.\\n\\nIMPOR",
-  "046d29082c5cdb21"
+  "4f42d3b6e38b602d"
  ],
  [
   "wifi flush: \"/fake/settings/chapter_summariser_memory.lua\"",

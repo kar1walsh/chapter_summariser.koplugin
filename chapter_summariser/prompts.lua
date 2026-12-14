@@ -46,6 +46,9 @@ function M:getRecapGuidance()
 
 WHAT TO RETAIN
 Select details by their importance to understanding the chapter. Preserve the central developments and their actual order; important character decisions and reactions; significant conversations; revelations and clues; meaningful changes in relationships or circumstances; and the cause-and-effect links that explain what happens next. Include the chapter's important turning points and ending. Retain a supporting detail when it explains a later action or changes the reader's understanding. Do not turn the recap into an inventory of every person or fact mentioned.
+- Backstory, memories and flashbacks count as chapter content. When they reveal something important, such as a character's past, loss or reason for being there, include that revelation even though it happened earlier in the story.
+- Report separate discoveries separately. Details found at different moments or in different places are separate facts: do not merge them into one image or sentence that changes where or when something was found.
+- When a character reports or concludes something the chapter has not confirmed, say who says or concludes it.
 
 WHAT TO LEAVE OUT
 Do not retell every movement or minor exchange. Do not repeat character biographies or background unless this chapter adds something new. Avoid padding, generic commentary, literary criticism, speculation, and plot information from other chapters. Do not force a separate significance section when the consequence can be explained naturally.

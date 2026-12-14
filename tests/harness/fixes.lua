@@ -231,6 +231,10 @@ do
         local request = prompts[#prompts]
         check("a story chapter gets the full " .. length .. " recap instructions",
             request:find(guidance, 1, true) ~= nil, true)
+        for _, rule in ipairs({ "flashbacks count as chapter content",
+            "do not merge them", "say who says or concludes it" }) do
+            check(length .. " recap is told: " .. rule, guidance:find(rule, 1, true) ~= nil, true)
+        end
         check("with no competing rule about headings (" .. length .. ")",
             request:find("at most one or two", 1, true), nil)
         p:removeCachedSummary(p:getCacheKey(doc, p:getStoryEntries(p:getTOC(doc))[4]))
