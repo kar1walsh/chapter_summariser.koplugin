@@ -2,7 +2,9 @@
 -- SPOILER-CRITICAL: chapters are always processed one at a time, in order.
 -- A request for one chapter must never contain text from a later chapter.
 
+local ConfirmBox = require("ui/widget/confirmbox")
 local JSON = require("json")
+local UIManager = require("ui/uimanager")
 local logger = require("logger")
 local _ = require("gettext")
 local common = require("chapter_summariser/common")
@@ -17,6 +19,9 @@ local MEMORY_BATCH_MAX_BYTES = common.MEMORY_BATCH_MAX_BYTES
 local MEMORY_SECTION_BYTES = common.MEMORY_SECTION_BYTES
 
 local M = {}
+
+-- Above this many requests the reader is asked before anything is sent.
+local BIG_CATCH_UP = 5
 
 local function jsonDecodeObject(text)
     if type(text) ~= "string" then return nil end
@@ -71,7 +76,7 @@ end
 function M:parseMemoryBatchResponse(response_text, units, needs_target_summary)
     local decoded = jsonDecodeObject(response_text)
     if not decoded or type(decoded.memory_updates) ~= "table" then
-        return nil, _("Gemini returned a response, but its Book Memory data could not be read. No memory was saved for this response. No retry was made.")
+        return nil, _("Gemini's reply couldn't be read, so nothing from it was saved.")
     end
     local by_id = {}
     for unused, item in ipairs(decoded.memory_updates) do
@@ -96,7 +101,7 @@ function M:parseMemoryBatchResponse(response_text, units, needs_target_summary)
         if not item or item.memory_update == "" then
             return {
                 memory_updates = updates,
-                error = _("Gemini's Book Memory response omitted a chapter section. Earlier complete sections from this response can still be saved. No retry was made."),
+                error = _("Gemini left out part of the chapter. The complete parts are kept."),
             }
         end
         updates[#updates + 1] = {
@@ -115,7 +120,7 @@ function M:parseMemoryBatchResponse(response_text, units, needs_target_summary)
         if type(target_summary) ~= "string" or trimText(target_summary) == "" then
             return {
                 memory_updates = updates,
-                error = _("Gemini updated the story memory but did not return the selected chapter recap. The memory updates can still be saved; no retry was made."),
+                error = _("Gemini didn't return the recap. The story memory is kept."),
             }
         end
         target_summary = trimText(target_summary)
@@ -360,7 +365,7 @@ function M:runMemoryPlan(api_key, plan, background)
     end
 
     if type(target_summary) ~= "string" or target_summary == "" then
-        return true, { ok = false, error = _("The memory was processed, but Gemini did not return the selected chapter recap. No retry was made."), memory_updates = completed_updates }
+        return true, { ok = false, error = _("Gemini didn't return the recap. The story memory is kept."), memory_updates = completed_updates }
     end
     return true, { ok = true, summary = target_summary, memory_updates = completed_updates }
 end
@@ -375,7 +380,7 @@ local function stoppedMessage(result)
         end
     end
     if count == 0 then
-        return _("The operation was interrupted. Google may already have received a request. Nothing was retried.")
+        return _("Stopped. Google may still have received the request.")
     end
     local chapters = count == 1 and _("1 earlier chapter") or (count .. _(" earlier chapters"))
     return _("Stopped. Story memory for ") .. chapters
@@ -421,7 +426,7 @@ function M:finishMemoryAwareGeneration(result, chapter_title, book_title, plan, 
         elseif not memory_saved then
             showMessage(_("The recap was saved, but Book Memory could not be saved. You can still read the recap."))
         end
-        self:displaySummary(chapter_title, book_title, result.summary, false)
+        self:displaySummary(chapter_title, book_title, result.summary, false, plan.target_entry)
         return
     end
 
@@ -444,9 +449,23 @@ function M:startMemoryAwareSummary(doc, toc, story_entries, target_index, entry,
         showMessage(tostring(err or _("Could not prepare spoiler-safe story memory. Nothing was sent.")))
         return
     end
-    -- Process missing earlier memories sequentially and generate the selected recap
-    -- immediately. There is no request-count confirmation screen.
-    self:runMemoryAwareGeneration(api_key, entry.title, self:getBookTitle(doc), plan, self:getCacheKey(doc, entry))
+    local function start()
+        self:runMemoryAwareGeneration(api_key, entry.title, self:getBookTitle(doc), plan, self:getCacheKey(doc, entry))
+    end
+    local request_count = 0
+    for unused, step in ipairs(plan.steps) do
+        if step.kind == "request" then request_count = request_count + 1 end
+    end
+    if request_count <= BIG_CATCH_UP then
+        start()
+        return
+    end
+    UIManager:show(ConfirmBox:new{
+        text = _("This recap needs ") .. request_count
+            .. _(" Gemini requests, to catch up on earlier chapters first.\n\nIf you stop, finished chapters are kept."),
+        ok_text = _("Start"),
+        ok_callback = start,
+    })
 end
 
 return M

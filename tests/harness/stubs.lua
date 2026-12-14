@@ -52,6 +52,10 @@ local Menu = Widget:extend{ kind = "Menu" }
 local InputDialog = Widget:extend{ kind = "InputDialog" }
 local ConfirmBox = Widget:extend{ kind = "ConfirmBox" }
 local MultiInputDialog = Widget:extend{ kind = "MultiInputDialog" }
+function Menu:onMenuSelect(item)
+    if item.callback then item.callback() end
+    if self.close_callback then self.close_callback() end
+end
 function MultiInputDialog:getFields() return CONFIG.fields or {} end
 function MultiInputDialog:onShowKeyboard() end
 function InputDialog:getInputText() return CONFIG.input_text or "" end

@@ -70,7 +70,7 @@ function M:generatePageRangeSummary(api_key, prior_context, range_text)
     -- A very long range: one request per section, then one to combine them.
     local chunks = splitIntoSections(range_text, CHUNK_TARGET_BYTES, true)
     if not chunks or #chunks < 2 then
-        return nil, _("These pages are too long for one request and could not be divided safely. Try a shorter range. Nothing was sent.")
+        return nil, _("These pages are too long to send safely. Try a shorter range.")
     end
     local section_notes = {}
     for i, chunk in ipairs(chunks) do

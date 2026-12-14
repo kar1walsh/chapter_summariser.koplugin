@@ -36,12 +36,12 @@
   "0daf0a522eed1756"
  ],
  [
-  "menuitem: \"This Chapter So Far\"",
-  "2aaf5c26314c0349"
- ],
- [
   "menuitem: \"Summarise Page Range\"",
   "71086fb45b37566f"
+ ],
+ [
+  "menuitem: \"This Chapter So Far\"",
+  "2aaf5c26314c0349"
  ],
  [
   "menuitem: \"Settings\"",
@@ -58,10 +58,6 @@
  [
   "STEP: \"save api key\"",
   "2319d630350e2c8b"
- ],
- [
-  "show: [[\"items\", [\"API Key (Gemini)\", \"Detailed Summary Length\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Settings\"]]",
-  "c4c1befb86ec02ba"
  ],
  [
   "show: [[\"kind\", \"InputDialog\"], [\"title\", \"Gemini API Key\"]]",
@@ -84,44 +80,16 @@
   "e0c95c5a25a2cdbf"
  ],
  [
-  "show: [[\"items\", [\"API Key (Gemini)\", \"Detailed Summary Length\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Settings\"]]",
-  "c4c1befb86ec02ba"
- ],
- [
-  "show: [[\"items\", [\"Short (125–175 words)\", \"Standard (250–300 words) — Current\", \"Extended (400–450 words)\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Detailed Summary L",
-  "eda759b71e46e6bb"
- ],
- [
   "flush: \"/fake/settings/chapter_summariser.lua\"",
   "3f37c30cf59622da"
- ],
- [
-  "close: \"Menu\"",
-  "33f6675e1bf4ad38"
- ],
- [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Detailed summary length set to Extended (400–450 words).\"]]",
-  "dcf92cd41b96d30f"
  ],
  [
   "STEP: \"length standard\"",
   "af68e5e29c3d1a94"
  ],
  [
-  "show: [[\"items\", [\"Short (125–175 words)\", \"Standard (250–300 words)\", \"Extended (400–450 words) — Current\", \"Back\"]], [\"kind\", \"Menu\"], [\"title\", \"Detailed Summary L",
-  "426f5f7d367608a9"
- ],
- [
   "flush: \"/fake/settings/chapter_summariser.lua\"",
   "3f37c30cf59622da"
- ],
- [
-  "close: \"Menu\"",
-  "33f6675e1bf4ad38"
- ],
- [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Detailed summary length set to Standard (250–300 words).\"]]",
-  "c14c61a83aecbb41"
  ],
  [
   "STEP: \"picker, Chapter 3 (backfills 1-2)\"",
@@ -317,15 +285,15 @@
  ],
  [
   "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Chapter Progress List\\n\\n1. Chapter 1 — Brief chapter summary\\n2. Chapter 2 — Brief chapter summary\\n3. Chapter 3 — Brief cha",
-  "95d2beaeb4b3b369"
+  "bea5d0f5298c541d"
  ],
  [
   "STEP: \"brief summary before chapters\"",
   "1daf74a2c2bd78ea"
  ],
  [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"I couldn't match your current reading position to a chapter. To avoid spoilers, no chapter notes were displayed.\"]]",
-  "0db8894e375274c5"
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Your current chapter couldn't be identified, so no notes are shown.\"]]",
+  "e8edd6aa8578e558"
  ],
  [
   "STEP: \"long foreword, extended\"",
@@ -384,8 +352,8 @@
   "b7bd342637032937"
  ],
  [
-  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Half a recap\\n\\nPARTIAL RECAP: Gemini returned an incomplete generation. This text may be incomplete. No retry was made.\"], [",
-  "2a24baf53f3687d9"
+  "show: [[\"kind\", \"TextViewer\"], [\"text\", \"Half a recap\\n\\nPARTIAL RECAP: Gemini's reply was cut off, so this may be incomplete.\"], [\"title\", \"Cover — Test Book (partia",
+  "16c0e8480e40bf64"
  ],
  [
   "logwarn: \"ChapterSummariser: partial recap:\"",
@@ -452,8 +420,8 @@
   "6c95417e1daf9ec6"
  ],
  [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Gemini returned a response, but its Book Memory data could not be read. No memory was saved for this response. No retry was ",
-  "877b92837cd175c0"
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Gemini's reply couldn't be read, so nothing from it was saved.\"]]",
+  "30e9cb12088b58a9"
  ],
  [
   "STEP: \"this chapter so far error\"",
@@ -496,8 +464,8 @@
   "71eeb5763682df2b"
  ],
  [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"tests/harness/scenario.lua:106: boom\\n\"]]",
-  "15a4e90536f91f84"
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"tests/harness/scenario.lua:116: boom\\n\"]]",
+  "77121bfda67e3202"
  ],
  [
   "STEP: \"dismissed\"",
@@ -512,16 +480,16 @@
   "72d36b756e438939"
  ],
  [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"The operation was interrupted. Google may already have received a request. Nothing was retried.\"]]",
-  "f050bc1472691696"
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Stopped. Google may still have received the request.\"]]",
+  "ff1da3ef9ede37ad"
  ],
  [
   "progress: \"Generating This Chapter So Far…\"",
   "91136d526daabe74"
  ],
  [
-  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"This Chapter So Far was interrupted. Google may already have received a request. Nothing was retried.\"]]",
-  "c3e8daf44ac845c9"
+  "show: [[\"kind\", \"InfoMessage\"], [\"text\", \"Stopped. Google may still have received the request.\"]]",
+  "ff1da3ef9ede37ad"
  ],
  [
   "STEP: \"after dismiss, works\"",
