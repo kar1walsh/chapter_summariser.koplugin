@@ -12,7 +12,7 @@ local UIManager = require("ui/uimanager")
 local MODEL_INPUT_TOKEN_LIMIT = 1048576
 local SINGLE_REQUEST_ESTIMATE_LIMIT = math.floor(MODEL_INPUT_TOKEN_LIMIT * 0.86)
 local CHUNK_TARGET_BYTES = 1300000
-local PROMPT_VERSION = "source-faithful-recap-v4"
+local PROMPT_VERSION = "source-faithful-recap-v5"
 local MAX_CACHED_SUMMARIES = 200
 local MEMORY_VERSION = 1
 -- Keep each request comfortably below the model context ceiling. The estimate

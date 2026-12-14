@@ -213,3 +213,37 @@ do
         prompt ~= nil and prompt:find("Note.", 1, true) ~= nil, true)
 end
 CONFIG.mtime = nil
+
+-- One set of recap instructions ---------------------------------------------
+do
+    fresh()
+    local doc = book(four)
+    local p = reader(doc)
+    local prompts = {}
+    CONFIG.gemini = function(prompt) prompts[#prompts + 1] = prompt; return memoryGemini(prompt) end
+    for _, length in ipairs({ "short", "standard", "extended" }) do
+        p:setDetailedSummaryLength(length)
+        for i = #prompts, 1, -1 do prompts[i] = nil end
+        summarise(p, doc, 4)
+        local alone = p:buildSummaryPrompt("Chapter 4", "Four.")
+        local guidance = alone:sub(alone:find("SOURCE FIDELITY AND CHAPTER IDENTITY", 1, true),
+            alone:find("CHAPTER TEXT BEGINS", 1, true) - 1):gsub("%s+$", "")
+        local request = prompts[#prompts]
+        check("a story chapter gets the full " .. length .. " recap instructions",
+            request:find(guidance, 1, true) ~= nil, true)
+        for _, rule in ipairs({ "flashbacks count as chapter content",
+            "do not merge them", "say who says or concludes it" }) do
+            check(length .. " recap is told: " .. rule, guidance:find(rule, 1, true) ~= nil, true)
+        end
+        check("with no competing rule about headings (" .. length .. ")",
+            request:find("at most one or two", 1, true), nil)
+        p:removeCachedSummary(p:getCacheKey(doc, p:getStoryEntries(p:getTOC(doc))[4]))
+        if length == "short" then
+            check("the catch-up ran as four requests", #prompts, 4)
+            check("catch-up chapters are not told how to write a recap",
+                prompts[1]:find("SHORT RECAP", 1, true), nil)
+            check("and are told to return no recap",
+                prompts[1]:find("set target_summary to null", 1, true) ~= nil, true)
+        end
+    end
+end
