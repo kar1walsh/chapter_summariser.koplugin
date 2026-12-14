@@ -97,6 +97,7 @@ end
 
 function M:runPageRangeSummary(api_key, heading, prior_context, range_text)
     self:runGeminiTask{
+        label = heading:match("[^\n]*$"),
         progress_text = _("Summarising pages…"),
         log_label = "Page Range subprocess",
         start_failed = _("KOReader could not start Summarise Page Range. Details: "),
@@ -116,10 +117,12 @@ function M:runPageRangeSummary(api_key, heading, prior_context, range_text)
                 return
             end
             -- Temporary: nothing is cached and Book Memory is not changed.
-            UIManager:show(TextViewer:new{
-                title = _("Page Range Summary"),
-                text = heading .. "\n\n" .. formatSummaryForReader(result.summary),
-            })
+            self:presentRecap(function()
+                UIManager:show(TextViewer:new{
+                    title = _("Page Range Summary"),
+                    text = heading .. "\n\n" .. formatSummaryForReader(result.summary),
+                })
+            end)
         end,
     }
 end

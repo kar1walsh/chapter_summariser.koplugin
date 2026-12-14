@@ -32,38 +32,58 @@ function M:addToMainMenu(menu_items)
     menu_items.chapter_summariser = {
         text = _("Chapter Summariser"),
         sorting_hint = "tools",
-        sub_item_table = {
-            {
-                text = _("Summarise A Chapter"),
-                keep_menu_open = true,
-                callback = function() self:onChapterSummariserChooseChapter() end,
-            },
-            {
-                text = _("Book Memory"),
-                keep_menu_open = true,
-                callback = function() self:openBookMemoryMenu() end,
-            },
-            {
-                text = _("Summarise Previous Chapter"),
-                keep_menu_open = true,
-                callback = function() self:onChapterSummariserPreviousChapter() end,
-            },
-            {
-                text = _("Summarise Page Range"),
-                keep_menu_open = true,
-                callback = function() self:onChapterSummariserPageRange() end,
-            },
-            {
-                text = _("This Chapter So Far"),
-                keep_menu_open = true,
-                callback = function() self:onChapterSummariserThisChapterSoFar() end,
-            },
-            {
-                text = _("Settings"),
-                sub_item_table = self:getSettingsMenuItems(),
-            },
+        -- Rebuilt each time it opens, for the Stop and Read recap items.
+        sub_item_table_func = function() return self:getPluginMenuItems() end,
+    }
+end
+
+function M:getPluginMenuItems()
+    local items = {
+        {
+            text = _("Summarise A Chapter"),
+            keep_menu_open = true,
+            callback = function() self:onChapterSummariserChooseChapter() end,
+        },
+        {
+            text = _("Book Memory"),
+            keep_menu_open = true,
+            callback = function() self:openBookMemoryMenu() end,
+        },
+        {
+            text = _("Summarise Previous Chapter"),
+            keep_menu_open = true,
+            callback = function() self:onChapterSummariserPreviousChapter() end,
+        },
+        {
+            text = _("Summarise Page Range"),
+            keep_menu_open = true,
+            callback = function() self:onChapterSummariserPageRange() end,
+        },
+        {
+            text = _("This Chapter So Far"),
+            keep_menu_open = true,
+            callback = function() self:onChapterSummariserThisChapterSoFar() end,
+        },
+        {
+            text = _("Settings"),
+            sub_item_table = self:getSettingsMenuItems(),
         },
     }
+    local ready = self:getReadyRecap()
+    if ready then
+        table.insert(items, 1, {
+            text = _("Read recap: ") .. tostring(ready.label),
+            callback = ready.open,
+        })
+    end
+    local running = self:getRunningDescription()
+    if running then
+        table.insert(items, 1, {
+            text = _("Stop generating (") .. running .. ")",
+            callback = function() self:stopBackgroundTask() end,
+        })
+    end
+    return items
 end
 
 function M:getDetailedSummaryLengthLabel(value)

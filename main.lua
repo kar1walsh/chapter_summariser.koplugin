@@ -52,6 +52,7 @@ function ChapterSummariser:init()
     self.memory_settings = LuaSettings:open(self.memory_file)
     self.book_memories = self.memory_settings:readSetting("books", {})
     if type(self.book_memories) ~= "table" then self.book_memories = {} end
+    self:rememberInstance()
     self:onDispatcherRegisterActions()
     if self.ui and self.ui.menu then
         self.ui.menu:registerToMainMenu(self)

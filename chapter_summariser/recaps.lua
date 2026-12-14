@@ -73,6 +73,7 @@ end
 
 function M:runThisChapterSoFar(api_key, chapter_title, position_label, prior_context, chapter_text)
     self:runGeminiTask{
+        label = _("This Chapter So Far"),
         progress_text = _("Generating This Chapter So Far…"),
         log_label = "This Chapter So Far subprocess",
         start_failed = _("KOReader could not start This Chapter So Far. No retry was made. Details: "),
@@ -94,10 +95,12 @@ function M:runThisChapterSoFar(api_key, chapter_title, position_label, prior_con
             -- This is intentionally temporary: no recap cache, Book Memory, or
             -- settings file is touched by this operation.
             local body = chapter_title .. "\n" .. position_label .. "\n\n" .. formatSummaryForReader(result.summary)
-            UIManager:show(TextViewer:new{
-                title = _("This Chapter So Far"),
-                text = body,
-            })
+            self:presentRecap(function()
+                UIManager:show(TextViewer:new{
+                    title = _("This Chapter So Far"),
+                    text = body,
+                })
+            end)
         end,
     }
 end
@@ -186,6 +189,7 @@ end
 
 function M:runSummaryGeneration(api_key, chapter_title, book_title, chunks, cache_key, source_fingerprint)
     self:runGeminiTask{
+        label = chapter_title,
         progress_text = _("Generating recap…"),
         log_label = "background task",
         start_failed = _("KOReader could not start the Gemini task. No retry was made. Details: "),
@@ -238,7 +242,9 @@ function M:showSummaryResult(result, chapter_title, book_title, cache_key, sourc
         if result.warning and result.warning ~= "" then
             display_text = display_text .. "\n\n" .. tostring(result.warning)
         end
-        self:displaySummary(chapter_title, book_title, display_text, false)
+        self:presentRecap(function(plugin)
+            plugin:displaySummary(chapter_title, book_title, display_text, false)
+        end)
         return
     end
 
@@ -253,7 +259,9 @@ function M:showSummaryResult(result, chapter_title, book_title, cache_key, sourc
         partial_notice = _("PARTIAL RECAP: Gemini's reply was cut off, so this may be incomplete.")
     end
     display_text = formatSummaryForReader(display_text) .. "\n\n" .. partial_notice
-    UIManager:show(TextViewer:new{ title = chapter_title .. " — " .. book_title .. _(" (partial)"), text = display_text })
+    self:presentRecap(function()
+        UIManager:show(TextViewer:new{ title = chapter_title .. " — " .. book_title .. _(" (partial)"), text = display_text })
+    end)
     if result.warning and result.warning ~= "" then
         logger.warn("ChapterSummariser: partial recap:", tostring(result.warning))
     end

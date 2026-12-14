@@ -346,7 +346,7 @@ function M:runMemoryPlan(api_key, plan, background)
             end
             local completed, result = background(progress, function()
                 return self:processMemoryStep(api_key, plan, step, working_memory)
-            end)
+            end, request_count > 1 and (request_number .. _(" of ") .. request_count) or nil)
             if not completed then
                 self:applyMemoryUpdates(plan, completed_updates)
                 return false, { memory_updates = completed_updates }
@@ -389,6 +389,7 @@ end
 
 function M:runMemoryAwareGeneration(api_key, chapter_title, book_title, plan, cache_key)
     self:runGeminiTask{
+        label = chapter_title,
         log_label = "Book Memory subprocess",
         start_failed = _("KOReader could not start the summary task. No retry was made. Details: "),
         interrupted = stoppedMessage,
@@ -426,7 +427,10 @@ function M:finishMemoryAwareGeneration(result, chapter_title, book_title, plan, 
         elseif not memory_saved then
             showMessage(_("The recap was saved, but Book Memory could not be saved. You can still read the recap."))
         end
-        self:displaySummary(chapter_title, book_title, result.summary, false, plan.target_entry)
+        self:presentRecap(function(plugin, same_book)
+            plugin:displaySummary(chapter_title, book_title, result.summary, false,
+                same_book and plan.target_entry or nil)
+        end)
         return
     end
 
