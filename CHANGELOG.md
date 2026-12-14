@@ -4,6 +4,7 @@
 
 ### Screens and menus
 
+- While Google is busy, the progress screen now says so and which try it is on, instead of looking stuck.
 - The chapter list opens at the chapter you are reading.
 - Recaps have **Previous chapter** and **Next chapter** buttons. Next only reaches chapters you have finished.
 - Book Memory, the list of brief summaries and the saved recap choices stay open, so Back returns to them.

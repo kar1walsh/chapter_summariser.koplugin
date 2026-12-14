@@ -624,6 +624,10 @@
   "6671006328737a0d"
  ],
  [
+  "progress: \"Generating This Chapter So Far…\\n\\nGoogle is busy. Trying again in 10 s (try 2 of 4).\\nTap to stop.\"",
+  "8e9009fce087b650"
+ ],
+ [
   "sleep: 10",
   "763d9527943f643d"
  ],
@@ -634,6 +638,10 @@
  [
   "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 30 s\"",
   "30b502c7f078436d"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\\n\\nGoogle is busy. Trying again in 30 s (try 3 of 4).\\nTap to stop.\"",
+  "94dfc22ff3ba33d9"
  ],
  [
   "sleep: 30",
@@ -664,6 +672,10 @@
   "6671006328737a0d"
  ],
  [
+  "progress: \"Generating This Chapter So Far…\\n\\nGoogle is busy. Trying again in 10 s (try 2 of 4).\\nTap to stop.\"",
+  "8e9009fce087b650"
+ ],
+ [
   "sleep: 10",
   "763d9527943f643d"
  ],
@@ -676,6 +688,10 @@
   "30b502c7f078436d"
  ],
  [
+  "progress: \"Generating This Chapter So Far…\\n\\nGoogle is busy. Trying again in 30 s (try 3 of 4).\\nTap to stop.\"",
+  "94dfc22ff3ba33d9"
+ ],
+ [
   "sleep: 30",
   "c61149740f5c1dfe"
  ],
@@ -686,6 +702,10 @@
  [
   "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 60 s\"",
   "fdf3fb50cda5cc0e"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\\n\\nGoogle is busy. Trying again in 60 s (try 4 of 4).\\nTap to stop.\"",
+  "92d2cc3b155e763c"
  ],
  [
   "sleep: 60",
@@ -714,6 +734,10 @@
  [
   "logwarn: \"ChapterSummariser: Gemini busy (HTTP 502); trying again in 10 s\"",
   "e9d57fd6038e5a66"
+ ],
+ [
+  "progress: \"Generating This Chapter So Far…\\n\\nGoogle is busy. Trying again in 10 s (try 2 of 4).\\nTap to stop.\"",
+  "8e9009fce087b650"
  ],
  [
   "sleep: 10",
@@ -786,6 +810,10 @@
  [
   "logwarn: \"ChapterSummariser: Gemini busy (HTTP 503); trying again in 10 s\"",
   "6671006328737a0d"
+ ],
+ [
+  "progress: \"Generating recap…\\n\\nGoogle is busy. Trying again in 10 s (try 2 of 4).\\nTap to stop.\"",
+  "0b58fd4e9502df5b"
  ],
  [
   "sleep: 10",

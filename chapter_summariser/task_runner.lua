@@ -33,12 +33,21 @@ end
 
 -- Runs inside the background task. Tries again, after a pause, only when
 -- Google said it was busy.
+--
+-- The background task cannot change the progress screen. So when the busy
+-- reply is to the task's first request, nothing would be lost by ending the
+-- task: it hands the wait back to runGeminiTask, which says Google is busy
+-- and starts the task again. After an earlier request has succeeded (a very
+-- long chapter sent in sections), it waits here instead, so nothing already
+-- received is requested twice.
 function M:callGemini(api_key, prompt)
-    local attempt = 1
+    local state = self.busy_state
+    local attempt = state and state.answered == 0 and state.attempt or 1
     while true do
         local text, err, metadata = GeminiClient.generate(api_key, self.model, prompt)
         local status = type(metadata) == "table" and metadata.http_status or nil
         if text or not BUSY_STATUS[status] then
+            if text and state then state.answered = state.answered + 1 end
             return text, err, metadata
         end
         local wait = BUSY_WAITS[attempt]
@@ -46,9 +55,18 @@ function M:callGemini(api_key, prompt)
             return nil, tostring(err) .. " " .. _("The plugin tried 4 times over about 2 minutes. Please try again in a few minutes."), metadata
         end
         logger.warn("ChapterSummariser: Gemini busy (HTTP " .. tostring(status) .. "); trying again in " .. wait .. " s")
+        if state and state.answered == 0 then
+            state.hand_back = wait
+            return nil, err, metadata
+        end
         pause(wait)
         attempt = attempt + 1
     end
+end
+
+local function busyNotice(wait, attempt)
+    return _("Google is busy. Trying again in ") .. wait .. _(" s (try ") .. attempt
+        .. _(" of ") .. (#BUSY_WAITS + 1) .. _(").\nTap to stop.")
 end
 
 -- True (and tells the reader) when another Gemini task is still running.
@@ -99,14 +117,28 @@ function M:runGeminiTask(task)
 
         Trapper:wrap(function()
             local function background(progress_text, work)
-                return Trapper:dismissableRunInSubprocess(function()
-                    local work_ok, work_result = xpcall(work, debug.traceback)
-                    if not work_ok then
-                        logger.warn("ChapterSummariser: " .. task.log_label .. " exception:", tostring(work_result))
-                        return { ok = false, error = tostring(work_result) }
+                local attempt, wait, shown = 1, nil, progress_text
+                while true do
+                    local completed, result = Trapper:dismissableRunInSubprocess(function()
+                        -- Waiting here means a tap stops the wait too.
+                        if wait then pause(wait) end
+                        self.busy_state = { attempt = attempt, answered = 0 }
+                        local work_ok, work_result = xpcall(work, debug.traceback)
+                        local hand_back = self.busy_state.hand_back
+                        self.busy_state = nil
+                        if not work_ok then
+                            logger.warn("ChapterSummariser: " .. task.log_label .. " exception:", tostring(work_result))
+                            return { ok = false, error = tostring(work_result) }
+                        end
+                        if hand_back then return { busy_wait = hand_back } end
+                        return work_result
+                    end, shown)
+                    if not (completed and type(result) == "table" and result.busy_wait) then
+                        return completed, result
                     end
-                    return work_result
-                end, progress_text)
+                    wait, attempt = result.busy_wait, attempt + 1
+                    shown = progress_text .. "\n\n" .. busyNotice(wait, attempt)
+                end
             end
             local trap_ok, completed, result = pcall(function()
                 if task.run then return task.run(background) end

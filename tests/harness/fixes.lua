@@ -376,3 +376,60 @@ do
     check("Page Range sits above This Chapter So Far", table.concat(names, ", "),
         "Summarise A Chapter, Book Memory, Summarise Previous Chapter, Summarise Page Range, This Chapter So Far, Settings")
 end
+
+-- Telling the reader that Google is busy -------------------------------------
+local function busyThen(times, then_answer)
+    local calls = 0
+    return function(prompt, n)
+        calls = calls + 1
+        if calls <= times then return nil, "busy (HTTP 503).", { http_status = 503 } end
+        return then_answer(prompt, n)
+    end
+end
+local function progressShown(stop_at)
+    local shown = {}
+    CONFIG.dismiss = function(text) shown[#shown + 1] = text; return #shown == stop_at end
+    return shown
+end
+
+do
+    fresh()
+    local doc = book(four)
+    local p = reader(doc)
+    local shown = progressShown()
+    CONFIG.gemini = busyThen(2, memoryGemini)
+    summarise(p, doc, 1)
+    check("the screen says Google is busy while it retries",
+        shown[2] and shown[2]:find("Google is busy", 1, true) ~= nil, true)
+    check("and which try it is", shown[3] and shown[3]:find("try 3 of 4", 1, true) ~= nil, true)
+    check("then the recap arrives", last("TextViewer") ~= nil and GEMINI_CALLS, 3)
+
+    fresh()
+    doc = book(four)
+    p = reader(doc)
+    progressShown(2)
+    CONFIG.gemini = busyThen(99, memoryGemini)
+    summarise(p, doc, 1)
+    check("tapping during the wait stops it, with no more requests", GEMINI_CALLS, 1)
+
+    fresh()
+    doc = book(four)
+    p = reader(doc)
+    shown = progressShown()
+    CONFIG.gemini = busyThen(99, memoryGemini)
+    summarise(p, doc, 1)
+    check("it still gives up after four tries", GEMINI_CALLS, 4)
+    check("and says so", lastMessage():find("4 times", 1, true) ~= nil, true)
+
+    fresh()
+    p = reader(book(four))
+    local calls = 0
+    CONFIG.gemini = function()
+        calls = calls + 1
+        if calls == 2 then return nil, "busy (HTTP 503).", { http_status = 503 } end
+        return "Part.", nil, { partial = false }
+    end
+    p:runSummaryGeneration("KEY", "Title", "Book", { "First half.", "Second half." })
+    check("a busy reply partway through never repeats finished sections", GEMINI_CALLS, 4)
+end
+CONFIG.dismiss = false
