@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased (screens and menus)
+## 2.2.0
+
+### Screens and menus
 
 - The chapter list opens at the chapter you are reading.
 - Recaps have **Previous chapter** and **Next chapter** buttons. Next only reaches chapters you have finished.
@@ -11,14 +13,14 @@
 - **Summarise Page Range** now sits above **This Chapter So Far** in the menu.
 - No Q, W, E… letter boxes beside the lists on devices with a keyboard.
 
-## Unreleased (one set of recap instructions)
+### Recaps
 
 - Story chapters are now recapped with the same detailed instructions as other sections (source fidelity, what to keep and leave out, length and layout). Before, they used a shorter set inside the Book Memory request. Still one request per chapter.
 - Requests that only catch up earlier chapters no longer carry recap instructions, so they are less than half the length.
 - Recaps are now told to keep revelations that come through backstory, to keep separate discoveries separate, and to say whose conclusion an unconfirmed claim is.
 - Saved recaps are kept; use Generate Again to redo one with the new instructions.
 
-## Unreleased (reliability fixes)
+### Reliability
 
 - Book Memory is no longer erased when a book file or its table of contents changes (for example a book re-sent from Calibre). Notes are reused for every chapter whose text is the same, even if it has moved. Notes that no longer match are set aside, not deleted.
 - Catching up Book Memory now saves after each request. Cancelling or a failure keeps the finished chapters, and the progress screen shows how far it has got.
