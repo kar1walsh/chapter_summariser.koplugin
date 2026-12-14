@@ -16,6 +16,17 @@ local formatSummaryForReader = common.formatSummaryForReader
 
 local M = {}
 
+-- KOReader closes a Menu after any tap on it. These ones stay open underneath
+-- what they open, so Back returns to them. Their Back item and the X close them.
+local function stackedMenu(options)
+    local menu = Menu:new(options)
+    menu.onMenuSelect = function(_, item)
+        if item.callback then item.callback() end
+        return true
+    end
+    return menu
+end
+
 function M:addToMainMenu(menu_items)
     menu_items.chapter_summariser = {
         text = _("Chapter Summariser"),
@@ -48,8 +59,7 @@ function M:addToMainMenu(menu_items)
             },
             {
                 text = _("Settings"),
-                keep_menu_open = true,
-                callback = function() self:openSettingsMenu() end,
+                sub_item_table = self:getSettingsMenuItems(),
             },
         },
     }
@@ -62,73 +72,28 @@ function M:getDetailedSummaryLengthLabel(value)
     return _("Standard (250–300 words)")
 end
 
-function M:openDetailedSummaryLengthMenu()
-    local current = self:getDetailedSummaryLength()
-    local menu
-    local function choice_text(value)
-        local label = self:getDetailedSummaryLengthLabel(value)
-        if value == current then
-            return label .. " — " .. _("Current")
-        end
-        return label
+function M:getSettingsMenuItems()
+    local lengths = {}
+    for unused, value in ipairs({ "short", "standard", "extended" }) do
+        lengths[#lengths + 1] = {
+            text = self:getDetailedSummaryLengthLabel(value),
+            radio = true,
+            keep_menu_open = true,
+            checked_func = function() return self:getDetailedSummaryLength() == value end,
+            callback = function() self:setDetailedSummaryLength(value) end,
+        }
     end
-    local function choose(value)
-        if self:setDetailedSummaryLength(value) then
-            UIManager:close(menu)
-            showMessage(_("Detailed summary length set to ") .. self:getDetailedSummaryLengthLabel(value) .. ".")
-        end
-    end
-    menu = Menu:new{
-        title = _("Detailed Summary Length"),
-        item_table = {
-            {
-                text = choice_text("short"),
-                keep_menu_open = true,
-                callback = function() choose("short") end,
-            },
-            {
-                text = choice_text("standard"),
-                keep_menu_open = true,
-                callback = function() choose("standard") end,
-            },
-            {
-                text = choice_text("extended"),
-                keep_menu_open = true,
-                callback = function() choose("extended") end,
-            },
-            {
-                text = _("Back"),
-                callback = function() UIManager:close(menu) end,
-            },
+    return {
+        {
+            text = _("API Key (Gemini)"),
+            keep_menu_open = true,
+            callback = function() self:editAPIKey() end,
         },
-        close_callback = function() UIManager:close(menu) end,
-    }
-    UIManager:show(menu)
-end
-
-function M:openSettingsMenu()
-    local menu
-    menu = Menu:new{
-        title = _("Settings"),
-        item_table = {
-            {
-                text = _("API Key (Gemini)"),
-                keep_menu_open = true,
-                callback = function() self:editAPIKey() end,
-            },
-            {
-                text = _("Detailed Summary Length"),
-                keep_menu_open = true,
-                callback = function() self:openDetailedSummaryLengthMenu() end,
-            },
-            {
-                text = _("Back"),
-                callback = function() UIManager:close(menu) end,
-            },
+        {
+            text = _("Detailed Summary Length"),
+            sub_item_table = lengths,
         },
-        close_callback = function() UIManager:close(menu) end,
     }
-    UIManager:show(menu)
 end
 
 function M:editAPIKey()
@@ -179,7 +144,7 @@ function M:openBookMemoryMenu()
     end
 
     local menu
-    menu = Menu:new{
+    menu = stackedMenu{
         title = _("Book Memory"),
         item_table = {
             {
@@ -211,7 +176,7 @@ function M:openQuickChapterNotes(doc, toc, story_entries)
     -- book_key is intentionally named: `_` is the gettext translation function.
     local current_index = self:getCurrentStoryIndex(doc, story_entries)
     if not current_index then
-        showMessage(_("I couldn't match your current reading position to a chapter. To avoid spoilers, no chapter notes were displayed."))
+        showMessage(_("Your current chapter couldn't be identified, so no notes are shown."))
         return
     end
 
@@ -240,7 +205,7 @@ function M:openQuickChapterNotes(doc, toc, story_entries)
     end
 
     if #items == 0 then
-        showMessage(_("There are no brief chapter summaries available up to your current reading position yet. They appear automatically as Book Memory is built."))
+        showMessage(_("No brief summaries up to here yet. They appear as you make recaps."))
         return
     end
 
@@ -250,7 +215,7 @@ function M:openQuickChapterNotes(doc, toc, story_entries)
     }
 
     local book_title = self:getBookTitle(doc, _("Book"))
-    menu = Menu:new{
+    menu = stackedMenu{
         title = book_title .. " — " .. _("Brief Chapter Summary"),
         item_table = items,
         close_callback = function() UIManager:close(menu) end,
@@ -293,30 +258,105 @@ function M:viewChapterCoverage(doc, toc, story_entries)
     end
     lines[#lines + 1] = tostring(saved_count) .. _(" chapters have saved full recaps.")
     lines[#lines + 1] = ""
-    lines[#lines + 1] = _("Brief chapter summaries are short reminders. Full recaps remain separate. The longer chronological story context is maintained automatically in the background.")
+    lines[#lines + 1] = _("Brief summaries are short reminders. Full recaps are saved separately.")
     local book_title = self:getBookTitle(doc, _("Book"))
     UIManager:show(TextViewer:new{ title = book_title .. " — " .. _("Chapter Progress List"), text = table.concat(lines, "\n") })
 end
 
-function M:displaySummary(chapter_title, book_title, summary, saved)
+-- Previous and Next chapter buttons for a story chapter's recap, or nil. Next
+-- only reaches chapters already finished, never the one being read or beyond.
+function M:getRecapButtons(entry, open_chapter)
+    local doc = entry and self.ui and self.ui.document
+    if not doc then return nil end
+    local toc = self:getTOC(doc)
+    if not toc then return nil end
+    local story_entries = self:getStoryEntries(toc)
+    local index
+    for i, story_entry in ipairs(story_entries) do
+        if story_entry.original_index == entry.original_index then index = i; break end
+    end
+    if not index then return nil end
+    local current_index = self:getCurrentStoryIndex(doc, story_entries)
+    return { {
+        {
+            text = _("◁ Previous chapter"),
+            enabled = index > 1,
+            callback = function() open_chapter(index - 1) end,
+        },
+        {
+            text = _("Next chapter ▷"),
+            enabled = current_index ~= nil and index + 1 < current_index,
+            callback = function() open_chapter(index + 1) end,
+        },
+    } }
+end
+
+-- on_leave closes whatever was under the recap when moving to another chapter.
+function M:displaySummary(chapter_title, book_title, summary, saved, entry, on_leave)
     local title = chapter_title .. " — " .. book_title
     local display_text = formatSummaryForReader(summary)
     if saved then
         display_text = display_text .. "\n\nSaved on this device."
     end
-    UIManager:show(TextViewer:new{ title = title, text = display_text })
+    local viewer
+    local buttons = self:getRecapButtons(entry, function(story_index)
+        UIManager:close(viewer)
+        if on_leave then on_leave() end
+        self:openStoryRecap(story_index)
+    end)
+    viewer = TextViewer:new{
+        title = title,
+        text = display_text,
+        buttons_table = buttons,
+        add_default_buttons = buttons and true or nil,
+    }
+    UIManager:show(viewer)
 end
 
-function M:showCachedSummaryMenu(cached, chapter_title, book_title, regenerate_callback, cache_key)
+-- Opens one story chapter's saved recap, or makes it if there isn't one.
+function M:openStoryRecap(story_index)
+    local doc = self:getEPUBDocument()
+    if not doc then return end
+    local toc = self:getTOC(doc)
+    if not toc then return end
+    local story_entries = self:getStoryEntries(toc)
+    local entry = story_entries[story_index]
+    if not entry then return end
+    local end_xpointer = self:findStoryEndBoundary(doc, story_entries, story_index)
+    local chapter_text, err = self:extractChapterText(doc, entry, end_xpointer)
+    if not chapter_text then
+        showMessage(err)
+        return
+    end
+
+    -- A valid saved recap opens immediately: no Gemini request and no extra
+    -- choice menu. A stale recap is removed before the normal generation path.
+    local cache_key = self:getCacheKey(doc, entry)
+    local cached = self:getCachedSummary(cache_key, fingerprintText(chapter_text))
+    if cached then
+        self:displaySummary(entry.title, self:getBookTitle(doc), cached.summary, true, entry)
+        return
+    end
+    if self.summary_cache and self.summary_cache[cache_key] then
+        self:removeCachedSummary(cache_key)
+    end
+
+    -- The regular memory-aware path keeps Book Memory chronological and can
+    -- reuse saved recaps for earlier chapters without another API request.
+    self:summariseSelectedChapter(doc, toc, entry, chapter_text, story_entries, story_index)
+end
+
+function M:showCachedSummaryMenu(cached, chapter_title, book_title, regenerate_callback, cache_key, entry)
     local menu
-    menu = Menu:new{
+    menu = stackedMenu{
         title = _("Saved summary"),
         item_table = {
             {
                 text = _("View Saved Summary"),
                 callback = function()
                     -- Keep the choice menu below the reader view for natural Back navigation.
-                    self:displaySummary(chapter_title, book_title, cached.summary, true)
+                    self:displaySummary(chapter_title, book_title, cached.summary, true, entry,
+                        function() UIManager:close(menu) end)
                 end,
             },
             {
@@ -409,6 +449,7 @@ function M:openChapterPicker(toc)
             end
         end
         local status_suffix = #status > 0 and ("  " .. table.concat(status, " ")) or ""
+        if current_marker ~= "" then items.current = #items + 1 end
         table.insert(items, {
             text = indent .. current_marker .. entry.title .. page_suffix .. status_suffix,
             callback = function()
@@ -505,34 +546,7 @@ function M:onChapterSummariserPreviousChapter()
         return
     end
 
-    local previous_story_index = current_story_index - 1
-    local previous_entry = story_entries[previous_story_index]
-    local end_xpointer = self:findStoryEndBoundary(doc, story_entries, previous_story_index)
-    local chapter_text, err = self:extractChapterText(doc, previous_entry, end_xpointer)
-    if not chapter_text then
-        showMessage(err)
-        return
-    end
-
-    local cache_key = self:getCacheKey(doc, previous_entry)
-    local source_fingerprint = fingerprintText(chapter_text)
-    local cached = self:getCachedSummary(cache_key, source_fingerprint)
-    local book_title = self:getBookTitle(doc)
-
-    -- A valid saved recap opens immediately: no Gemini request and no extra
-    -- choice menu. A stale recap is removed before the normal generation path.
-    if cached then
-        self:displaySummary(previous_entry.title, book_title, cached.summary, true)
-        return
-    end
-    if self.summary_cache and self.summary_cache[cache_key] then
-        self:removeCachedSummary(cache_key)
-    end
-
-    -- The regular memory-aware path keeps Book Memory chronological and can
-    -- reuse saved recaps for earlier chapters without another API request.
-    self:summariseSelectedChapter(doc, toc, previous_entry, chapter_text,
-        story_entries, previous_story_index)
+    self:openStoryRecap(current_story_index - 1)
 end
 
 function M:onChapterSummariserBriefChapterSummary()

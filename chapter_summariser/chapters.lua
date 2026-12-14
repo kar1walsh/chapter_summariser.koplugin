@@ -34,7 +34,7 @@ end
 function M:getTOC(doc)
     local ok, raw_toc = pcall(doc.getToc, doc)
     if not ok or type(raw_toc) ~= "table" or #raw_toc == 0 then
-        showMessage(_("This EPUB has no usable table of contents. Try KOReader's alternative table of contents, then reopen the book."))
+        showMessage(_("No usable table of contents. Try KOReader's alternative one, then reopen."))
         return nil
     end
 
@@ -444,7 +444,7 @@ end
 function M:describeFirstStoryChapter(story_entries)
     local first = story_entries and story_entries[1]
     if not first then
-        return _("No story chapters were found in this book's table of contents. If this is wrong, please report the book.")
+        return _("No story chapters found in this book's table of contents.")
     end
     return _("Chapter Summariser found ") .. tostring(#story_entries) .. _(" chapters; the first is “")
         .. tostring(first.title) .. _("”. If that looks wrong for this book, please report it.")
@@ -472,7 +472,7 @@ end
 -- from ever entering a later chapter that starts on the same page.
 function M:getThisChapterSoFarPosition(doc, story_entries)
     if type(doc.getPageFromXPointer) ~= "function" or type(doc.getPageXPointer) ~= "function" then
-        return nil, nil, nil, nil, _("This KOReader EPUB reader does not expose the page-position functions needed for a spoiler-safe reading-position recap. Nothing was sent.")
+        return nil, nil, nil, nil, _("This book view can't report page positions, so nothing was sent.")
     end
 
     local ok_current, current_xpointer = pcall(doc.getXPointer, doc)
@@ -521,7 +521,7 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
     for i, entry in ipairs(story_entries or {}) do
         local compared, order = pcall(doc.compareXPointers, doc, entry.xpointer, current_xpointer)
         if not compared then
-            return nil, nil, nil, nil, _("KOReader could not compare your reading position with chapter boundaries. Nothing was sent.")
+            return nil, nil, nil, nil, _("Your reading position couldn't be checked, so nothing was sent.")
         end
         if order == 0 or order == 1 then
             current_index = i
@@ -551,7 +551,7 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
 
     local start_compare_ok, start_vs_cutoff = pcall(doc.compareXPointers, doc, story_entry.xpointer, cutoff_xpointer)
     if not start_compare_ok or start_vs_cutoff ~= 1 then
-        return nil, nil, nil, nil, _("There isn't enough readable text in the current chapter yet. Turn further into the chapter and try again. Nothing was sent.")
+        return nil, nil, nil, nil, _("Not enough of this chapter read yet. Read a bit further and try again.")
     end
 
     local chapter_page, chapter_last_page

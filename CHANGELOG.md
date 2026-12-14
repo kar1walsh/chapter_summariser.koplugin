@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (screens and menus)
+
+- The chapter list opens at the chapter you are reading.
+- Recaps have **Previous chapter** and **Next chapter** buttons. Next only reaches chapters you have finished.
+- Book Memory, the list of brief summaries and the saved recap choices stay open, so Back returns to them.
+- Settings is a normal KOReader menu with a tick beside the chosen length.
+- A recap that needs more than 5 Gemini requests asks before starting.
+- Shorter on-screen messages.
+
 ## Unreleased (one set of recap instructions)
 
 - Story chapters are now recapped with the same detailed instructions as other sections (source fidelity, what to keep and leave out, length and layout). Before, they used a shorter set inside the Book Memory request. Still one request per chapter.

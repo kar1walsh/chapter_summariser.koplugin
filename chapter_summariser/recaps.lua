@@ -34,7 +34,7 @@ function M:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapt
         return nil, _("Could not divide the text read so far safely. Nothing was sent.")
     end
     if #chunks < 2 then
-        return nil, _("The current reading portion is too large for one safe request and could not be divided. Nothing was sent.")
+        return nil, _("Too much text for one request, and it couldn't be split. Nothing was sent.")
     end
 
     local section_notes = {}
@@ -55,7 +55,7 @@ function M:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapt
                 .. _(". No retry was made. Earlier requests may already have used quota. Details: ") .. tostring(err)
         end
         if metadata and metadata.partial then
-            return nil, _("Gemini returned an incomplete section. No retry was made. Earlier requests may already have used quota.")
+            return nil, _("Gemini's reply was cut off partway. Nothing was retried.")
         end
         section_notes[#section_notes + 1] = trimText(response)
     end
@@ -63,7 +63,7 @@ function M:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapt
     local merge_prompt = self:buildThisChapterSoFarMergePrompt(chapter_title, prior_context, section_notes)
     local merged, err, metadata = self:callGemini(api_key, merge_prompt)
     if not merged then
-        return nil, _("The read portion was noted, but the final recap could not be completed. No retry was made. Details: ") .. tostring(err)
+        return nil, _("The final recap couldn't be completed. Nothing was retried. Details: ") .. tostring(err)
     end
     if metadata and metadata.partial then
         return nil, _("Gemini returned an incomplete final recap. No retry was made.")
@@ -76,7 +76,7 @@ function M:runThisChapterSoFar(api_key, chapter_title, position_label, prior_con
         progress_text = _("Generating This Chapter So Far…"),
         log_label = "This Chapter So Far subprocess",
         start_failed = _("KOReader could not start This Chapter So Far. No retry was made. Details: "),
-        interrupted = _("This Chapter So Far was interrupted. Google may already have received a request. Nothing was retried."),
+        interrupted = _("Stopped. Google may still have received the request."),
         work = function()
             local summary, err = self:generateThisChapterSoFar(api_key, chapter_title, prior_context, chapter_text)
             if type(summary) ~= "string" or summary == "" then
@@ -150,7 +150,7 @@ function M:planChapterRequests(chapter_title, chapter_text)
         return nil, _("Could not split this chapter safely. Nothing was sent.")
     end
     if #chunks < 2 then
-        return nil, _("This chapter is larger than the single-request safety estimate, but could not be divided into usable sections. Nothing was sent.")
+        return nil, _("This chapter is too long for one request and couldn't be split. Nothing was sent.")
     end
     return chunks
 end
@@ -189,7 +189,7 @@ function M:runSummaryGeneration(api_key, chapter_title, book_title, chunks, cach
         progress_text = _("Generating recap…"),
         log_label = "background task",
         start_failed = _("KOReader could not start the Gemini task. No retry was made. Details: "),
-        interrupted = _("The Gemini operation was interrupted. Google may already have received the request. Nothing was retried."),
+        interrupted = _("Stopped. Google may still have received the request."),
         work = function()
             local summary, err, metadata = self:generateChapterSummary(api_key, chapter_title, chunks)
             if type(summary) ~= "string" or summary == "" then
@@ -250,7 +250,7 @@ function M:showSummaryResult(result, chapter_title, book_title, cache_key, sourc
             .. tostring(result.section_count or "?")
             .. _(" was received. This is not a complete chapter recap. No retry was made.")
     else
-        partial_notice = _("PARTIAL RECAP: Gemini returned an incomplete generation. This text may be incomplete. No retry was made.")
+        partial_notice = _("PARTIAL RECAP: Gemini's reply was cut off, so this may be incomplete.")
     end
     display_text = formatSummaryForReader(display_text) .. "\n\n" .. partial_notice
     UIManager:show(TextViewer:new{ title = chapter_title .. " — " .. book_title .. _(" (partial)"), text = display_text })
@@ -292,7 +292,8 @@ function M:summariseSelectedChapter(doc, toc, entry, text, story_entries, story_
     end
 
     if cached then
-        self:showCachedSummaryMenu(cached, entry.title, book_title, generate_again, cache_key)
+        self:showCachedSummaryMenu(cached, entry.title, book_title, generate_again, cache_key,
+            story_index and entry or nil)
         return
     end
 

@@ -247,3 +247,112 @@ do
         end
     end
 end
+
+-- Screens and menus ----------------------------------------------------------
+local function last(kind)
+    for i = #SHOWN, 1, -1 do if SHOWN[i].kind == kind then return SHOWN[i] end end
+end
+local function item(menu, label)
+    for _, it in ipairs(menu.item_table) do
+        if it.text and it.text:find(label, 1, true) then return it end
+    end
+end
+local function at(doc, chapter) doc.pos = doc:getToc()[chapter].xpointer:match("%d+") + 2 end
+local function staysOpen(menu, label)
+    local closed, old = false, menu.close_callback
+    menu.close_callback = function() closed = true end
+    menu:onMenuSelect(item(menu, label))
+    menu.close_callback = old
+    return not closed
+end
+
+do
+    local p, doc = memorised(four)
+    at(doc, 4)
+    p:openBookMemoryMenu()
+    check("Book Memory stays open behind what it opens", staysOpen(last("Menu"), "Brief Chapter Summary"), true)
+    check("the list of brief summaries stays open behind a summary", staysOpen(last("Menu"), "Chapter 2"), true)
+    summarise(p, doc, 4)
+    check("the saved recap choices stay open behind the recap", staysOpen(last("Menu"), "View Saved"), true)
+
+    p:onChapterSummariserChooseChapter()
+    check("the chapter list opens on the current chapter", last("Menu").item_table.current, 4)
+end
+
+do
+    fresh()
+    local p = reader(book(four))
+    local items = {}; p:addToMainMenu(items)
+    local settings = item({ item_table = items.chapter_summariser.sub_item_table }, "Settings")
+    local length = settings.sub_item_table and item({ item_table = settings.sub_item_table }, "Detailed Summary Length")
+    local choices = length and length.sub_item_table
+    check("Settings is a normal KOReader submenu", choices ~= nil, true)
+    if choices then
+        choices[3].callback()
+        check("the chosen length is ticked",
+            tostring(choices[3].radio) .. tostring(choices[3].checked_func()) .. tostring(choices[2].checked_func()),
+            "truetruefalse")
+        check("and saved", p:getDetailedSummaryLength(), "extended")
+    end
+end
+
+local function chapters(n)
+    local spec = {}
+    for i = 1, n do spec[i] = { "Chapter " .. i, "Text " .. i .. "." } end
+    return spec
+end
+do
+    fresh()
+    local doc = book(chapters(8))
+    local p = reader(doc)
+    summarise(p, doc, 8)
+    local ask = last("ConfirmBox")
+    check("a big catch-up asks first", ask ~= nil and ask.text:find("8", 1, true) ~= nil, true)
+    check("and sends nothing until then", GEMINI_CALLS, 0)
+    if ask then ask.ok_callback() end
+    check("then does the catch-up", GEMINI_CALLS, 8)
+
+    fresh()
+    doc = book(chapters(5))
+    p = reader(doc)
+    summarise(p, doc, 5)
+    check("a small catch-up just runs", tostring((last("ConfirmBox"))) .. " " .. GEMINI_CALLS, "nil 5")
+end
+
+do
+    fresh()
+    local doc = book(four)
+    local p = reader(doc)
+    at(doc, 4)
+    summarise(p, doc, 2)
+    local function button(side)
+        local view = last("TextViewer")
+        return view.buttons_table and view.buttons_table[1][side], view
+    end
+    local previous, view = button(1)
+    local following = button(2)
+    check("a recap has Previous and Next", previous ~= nil and following ~= nil, true)
+    if previous then
+        check("keeping KOReader's own buttons", view.add_default_buttons, true)
+        check("Next reaches a finished chapter", following.enabled, true)
+        following.callback()
+        check("and opens it", last("TextViewer").title:find("Chapter 3", 1, true) ~= nil, true)
+        check("Next never goes into the chapter being read", button(2).enabled, false)
+        button(1).callback()
+        check("Previous goes back one", last("TextViewer").title:find("Chapter 2", 1, true) ~= nil, true)
+        button(1).callback()
+        check("Previous stops at the first chapter", button(1).enabled, false)
+    end
+end
+
+do
+    local long = {}
+    for _, name in ipairs({ "book_memory", "chapters", "menus", "page_range", "recaps", "storage", "task_runner" }) do
+        local file = io.open((PLUGIN_MAIN:gsub("main%.lua$", "chapter_summariser/" .. name .. ".lua")))
+        for text in file:read("*a"):gmatch('_%("(.-)"%)') do
+            if #text > 100 then long[#long + 1] = name .. ": " .. text end
+        end
+        file:close()
+    end
+    check("on-screen messages are short", table.concat(long, "\n       "), "")
+end
