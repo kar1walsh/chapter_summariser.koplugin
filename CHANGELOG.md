@@ -2,9 +2,17 @@
 
 ## 2.2.0
 
+### Keep reading while it works
+
+- Where curl is available (as on Kindle), recaps are made in the background. A short note says so, and you carry on reading.
+- When it is ready a box offers **Read now** or **Later**. Until you open it, **Read recap** sits at the top of the plugin menu. This Chapter So Far and Page Range are not saved, so they are lost if KOReader is closed first.
+- **Stop generating** in the plugin menu cancels it, keeping any finished chapters. The menu also shows how far a catch-up has got and whether Google is busy.
+- The Kindle is kept awake while a request is out. Closing the book does not stop it.
+- Devices without curl show the cancellable progress screen as before.
+
 ### Screens and menus
 
-- While Google is busy, the progress screen now says so and which try it is on, instead of looking stuck.
+- On devices without curl, the progress screen says when Google is busy and which try it is on.
 - The chapter list opens at the chapter you are reading.
 - Recaps have **Previous chapter** and **Next chapter** buttons. Next only reaches chapters you have finished.
 - Book Memory, the list of brief summaries and the saved recap choices stay open, so Back returns to them.
