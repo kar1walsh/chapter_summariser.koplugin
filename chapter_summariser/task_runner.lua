@@ -70,6 +70,14 @@ progress screen.
     task.start_failed    message prefix if KOReader cannot start the task
     task.interrupted     message if the reader cancels the progress screen
     task.on_done         function(result) run afterwards with work's result
+    task.run             optional, in place of progress_text and work: a
+                         function(background) that runs several background
+                         steps one after another. background(progress_text, work)
+                         returns completed, result. Whatever run does between
+                         steps (such as saving) is kept if a later step is
+                         cancelled. run returns completed, result.
+
+task.interrupted may also be a function(result) returning the message.
 
 If work raises an error, on_done receives { ok = false, error = <details> }.
 
@@ -90,15 +98,19 @@ function M:runGeminiTask(task)
         self.request_in_progress = true
 
         Trapper:wrap(function()
-            local trap_ok, completed, result = pcall(function()
+            local function background(progress_text, work)
                 return Trapper:dismissableRunInSubprocess(function()
-                    local work_ok, work_result = xpcall(task.work, debug.traceback)
+                    local work_ok, work_result = xpcall(work, debug.traceback)
                     if not work_ok then
                         logger.warn("ChapterSummariser: " .. task.log_label .. " exception:", tostring(work_result))
                         return { ok = false, error = tostring(work_result) }
                     end
                     return work_result
-                end, task.progress_text)
+                end, progress_text)
+            end
+            local trap_ok, completed, result = pcall(function()
+                if task.run then return task.run(background) end
+                return background(task.progress_text, task.work)
             end)
 
             -- Always released here, whatever happened above.
@@ -110,7 +122,9 @@ function M:runGeminiTask(task)
                 return
             end
             if not completed then
-                showMessage(task.interrupted)
+                local message = task.interrupted
+                if type(message) == "function" then message = message(result) end
+                showMessage(message)
                 return
             end
             task.on_done(result)

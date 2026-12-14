@@ -13,7 +13,6 @@ local estimateInputTokens = common.estimateInputTokens
 local splitIntoSections = common.splitIntoSections
 local SINGLE_REQUEST_ESTIMATE_LIMIT = common.SINGLE_REQUEST_ESTIMATE_LIMIT
 local CHUNK_TARGET_BYTES = common.CHUNK_TARGET_BYTES
-local MEMORY_VERSION = common.MEMORY_VERSION
 
 local M = {}
 
@@ -124,11 +123,7 @@ function M:openThisChapterSoFar(doc, toc, story_entries)
 
     -- Read only existing notes from chapters before the current one. Do not
     -- backfill, consult the current chapter's full recap/memory, or save anything.
-    local book_key, signature = self:getBookMemoryIdentity(doc, toc)
-    local record = self.book_memories and self.book_memories[book_key]
-    if type(record) ~= "table" or record.signature ~= signature or record.version ~= MEMORY_VERSION then
-        record = nil
-    end
+    local record = self:findBookMemoryRecord(doc, toc)
     local prior_context = self:buildPriorBriefContext(record, story_entries, current_index)
 
     local position_label = _("Up to the current page")

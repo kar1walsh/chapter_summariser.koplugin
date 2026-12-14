@@ -16,7 +16,6 @@ local estimateInputTokens = common.estimateInputTokens
 local splitIntoSections = common.splitIntoSections
 local SINGLE_REQUEST_ESTIMATE_LIMIT = common.SINGLE_REQUEST_ESTIMATE_LIMIT
 local CHUNK_TARGET_BYTES = common.CHUNK_TARGET_BYTES
-local MEMORY_VERSION = common.MEMORY_VERSION
 
 local M = {}
 
@@ -171,9 +170,8 @@ function M:summarisePageRange(doc, toc, story_entries, from_page, to_page, curre
     local end_index = self:getStoryIndexAtXPointer(doc, story_entries, end_xpointer)
     local prior_context = ""
     if start_index then
-        local book_key, signature = self:getBookMemoryIdentity(doc, toc)
-        local record = self.book_memories and self.book_memories[book_key]
-        if type(record) == "table" and record.signature == signature and record.version == MEMORY_VERSION then
+        local record = self:findBookMemoryRecord(doc, toc)
+        if record then
             prior_context = self:buildPriorBriefContext(record, story_entries, start_index)
         end
     end

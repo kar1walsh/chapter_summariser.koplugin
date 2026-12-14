@@ -12,6 +12,7 @@ What it checks, using a fake KOReader, a fake book and a fake Gemini (no network
   3. shapes    - chapter detection on common table-of-contents layouts.
   4. library   - chapter detection on 152 real EPUB table-of-contents layouts
                  (titles and levels only; book names replaced with numbers).
+  5. fixes     - behaviour that must hold (not compared with a baseline).
 Any difference from the baseline is printed. Nothing is changed unless --update is given.
 """
 import hashlib, json, os, re, sys
@@ -114,6 +115,16 @@ def test_library():
     return result
 
 
+def test_fixes():
+    lua = runtime()
+    lua.execute(f'dofile("{HERE}/harness/fixes.lua")')
+    failures = list(lua.globals().FAILURES.values())
+    print(f"  {'fixes':9} {'OK' if not failures else 'FAILED'}")
+    for f in failures:
+        print("     " + f)
+    return not failures
+
+
 def compare(name, actual):
     path = os.path.join(EXPECTED, name + ".json")
     if UPDATE or not os.path.exists(path):
@@ -148,6 +159,7 @@ if __name__ == "__main__":
         compare("lonesome", test_lonesome()),
         compare("shapes", test_shapes()),
         compare("library", test_library()),
+        test_fixes(),
     ])
     print("ALL PASSED" if ok else "SOME TESTS DIFFER - review the output above")
     sys.exit(0 if ok else 1)

@@ -159,8 +159,25 @@ local function storyEntry(toc_index, entry)
     }
 end
 
-function M:getStoryEntries(toc)
-    toc = toc or {}
+-- Pages after the story: author notes, adverts, a preview of another book.
+-- Only clear cases, so a closing section such as "Coda" is never cut off.
+local function isBackPages(title)
+    local t = lowerTrim(title)
+    local patterns = {
+        "^about ", "^copyright", "acknowledg", "afterword", "^author.?s note", "^author’s note",
+        "^author.?s statement", "^author’s statement", "^by %a", "^also by", "^books by",
+        "^other books", "^appendix", "^glossary", "^notes$", "^final notes$", "^endnotes",
+        "^bibliography", "^references$", "^index$", "^permissions", "^praise", "excerpt",
+        "teaser", "don.?t miss", "don’t miss", "newsletter", "^advertisement", "^danksagung",
+        "^impressum",
+    }
+    for unused, pattern in ipairs(patterns) do
+        if t:match(pattern) then return true end
+    end
+    return false
+end
+
+local function findStoryEntries(toc)
 
     -- 1. Explicit numbered chapter labels, plus prologues, epilogues and
     -- interludes, in their table-of-contents order.
@@ -279,6 +296,25 @@ function M:getStoryEntries(toc)
     return inferred
 end
 
+function M:getStoryEntries(toc)
+    toc = toc or {}
+    local story_entries = findStoryEntries(toc)
+    -- Note where the back pages begin, so the last chapter ends there.
+    local last = story_entries[#story_entries]
+    if last then
+        for i = last.toc_index + 1, #toc do
+            local entry = toc[i]
+            if (tonumber(entry.depth) or 1) <= (tonumber(last.depth) or 1) and isBackPages(entry.title) then
+                last.back_pages_xpointer = entry.xpointer
+                last.back_pages_title = entry.title
+                last.back_pages_fallback = entry.page_fallback
+                break
+            end
+        end
+    end
+    return story_entries
+end
+
 local function getDocumentEndXPointer(doc)
     -- Ask the EPUB engine for the true document end. Each probe is guarded,
     -- and the current reading position is restored before returning.
@@ -354,6 +390,10 @@ function M:findStoryEndBoundary(doc, story_entries, story_index)
     local next_entry = story_entries and story_entries[story_index + 1]
     if next_entry and next_entry.xpointer then
         return next_entry.xpointer, next_entry.title, next_entry.page_fallback
+    end
+    local last = story_entries and story_entries[story_index]
+    if last and last.back_pages_xpointer then
+        return last.back_pages_xpointer, last.back_pages_title, last.back_pages_fallback
     end
     return getDocumentEndXPointer(doc), nil, false
 end
@@ -536,6 +576,10 @@ function M:getThisChapterSoFarPosition(doc, story_entries)
                     pages_in_chapter = pages_in_chapter + 1
                 end
             end
+        end
+        -- Reading the back pages counts as the chapter's last page.
+        if page_in_chapter and cutoff_xpointer == chapter_end_xpointer and current_page >= chapter_last_page then
+            page_in_chapter = math.min(page_in_chapter, pages_in_chapter)
         end
         if page_in_chapter then pages_in_chapter = math.max(pages_in_chapter, page_in_chapter) end
     end

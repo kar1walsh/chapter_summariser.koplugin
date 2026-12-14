@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (reliability fixes)
+
+- Book Memory is no longer erased when a book file or its table of contents changes (for example a book re-sent from Calibre). Notes are reused for every chapter whose text is the same, even if it has moved. Notes that no longer match are set aside, not deleted.
+- Catching up Book Memory now saves after each request. Cancelling or a failure keeps the finished chapters, and the progress screen shows how far it has got.
+- The last chapter now ends before back pages listed in the table of contents (About the Author, Acknowledgements, Afterword, excerpts and the like). A saved recap of a last chapter that included them is generated again the next time you open it.
+- Brief chapter summaries are no longer garbled ("4 A. M. ,") or cut off after 55 words; when one has to be shortened it keeps the chapter's ending. Notes already saved keep their old wording until that chapter is summarised again.
+
 ## 2.1.5 (Summarise Page Range)
 
 - New **Summarise Page Range** option (menu and gesture). Enter a start and end page to get a detailed recap of just those pages, at the chosen summary length. The boxes start filled in with the first page of the current chapter and the page you are on.

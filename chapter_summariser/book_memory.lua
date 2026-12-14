@@ -261,20 +261,68 @@ function M:buildMemoryPlan(doc, toc, story_entries, target_index, target_text)
     }
 end
 
-function M:generateMemoryAwareSummary(api_key, plan)
+-- One Gemini request of a catch-up. Runs in the background, so it changes
+-- nothing itself: it returns the new memory for the caller to keep.
+function M:processMemoryStep(api_key, plan, step, working_memory)
+    local prompt, needs_target_summary = self:buildMemoryBatchPrompt(
+        working_memory, step.units, plan.target_index)
+    if not prompt then
+        return { ok = false, error = tostring(needs_target_summary) }
+    end
+    local response_text, request_error, metadata = self:callGemini(api_key, prompt)
+    if not response_text then
+        return { ok = false, error = tostring(request_error or "Gemini did not return a response.") }
+    end
+    if metadata and metadata.partial then
+        return { ok = false, error = tostring(request_error or _("Gemini returned an incomplete response. No memory was saved for that response.")) }
+    end
+    local parsed, parse_error = self:parseMemoryBatchResponse(response_text, step.units, needs_target_summary)
+    if not parsed then
+        return { ok = false, error = tostring(parse_error) }
+    end
+    return {
+        ok = parsed.error == nil,
+        error = parsed.error,
+        memory_updates = parsed.memory_updates,
+        target_summary = parsed.target_summary,
+    }
+end
+
+-- Works through the plan one request at a time, saving Book Memory after each,
+-- so cancelling or a failure never loses finished chapters.
+-- Returns completed (false if the reader cancelled) and a result table.
+function M:runMemoryPlan(api_key, plan, background)
     local working_memory = {}
     for unused, item in ipairs(plan.prior_memory or {}) do
         working_memory[#working_memory + 1] = item
     end
     local completed_updates = {}
     local target_summary = nil
+    local request_count, request_number = 0, 0
+    for unused, step in ipairs(plan.steps or {}) do
+        if step.kind == "request" then request_count = request_count + 1 end
+    end
 
-    for step_index, step in ipairs(plan.steps or {}) do
+    local function keep(update)
+        completed_updates[#completed_updates + 1] = update
+        working_memory[#working_memory + 1] = {
+            chapter_index = update.chapter_index,
+            chapter_title = update.chapter_title,
+            section_index = update.section_index,
+            section_count = update.section_count,
+            memory_update = update.memory_update,
+            quick_note = update.quick_note,
+            complete = update.section_index == update.section_count,
+            source_kind = update.source_kind,
+        }
+    end
+
+    for unused, step in ipairs(plan.steps or {}) do
         if step.kind == "local" then
             -- Reuse an exact saved recap from this chapter as local story memory.
             -- It was generated from that chapter alone, so no future chapter is
             -- exposed and no additional API request is spent.
-            local update = {
+            keep({
                 unit_id = 0,
                 chapter_index = step.chapter_index,
                 chapter_title = step.chapter_title,
@@ -283,68 +331,64 @@ function M:generateMemoryAwareSummary(api_key, plan)
                 memory_update = step.memory_update,
                 quick_note = compactQuickNote(step.memory_update),
                 source_kind = "saved_recap",
-            }
-            completed_updates[#completed_updates + 1] = update
-            working_memory[#working_memory + 1] = {
-                chapter_index = update.chapter_index,
-                chapter_title = update.chapter_title,
-                section_index = 1,
-                section_count = 1,
-                memory_update = update.memory_update,
-                complete = true,
-                source_kind = "saved_recap",
-            }
+            })
         elseif step.kind == "request" then
-            local prompt, needs_target_summary = self:buildMemoryBatchPrompt(
-                working_memory, step.units, plan.target_index)
-            if not prompt then
-                return { ok = false, error = tostring(needs_target_summary), memory_updates = completed_updates }
+            request_number = request_number + 1
+            local progress = _("Generating recap…")
+            if request_count > 1 then
+                progress = progress .. " (" .. request_number .. _(" of ") .. request_count .. ")\n"
+                    .. _("Tap to stop. Finished chapters are kept.")
             end
-            local response_text, request_error, metadata = self:callGemini(api_key, prompt)
-            if not response_text then
-                return { ok = false, error = tostring(request_error or "Gemini did not return a response."), memory_updates = completed_updates }
+            local completed, result = background(progress, function()
+                return self:processMemoryStep(api_key, plan, step, working_memory)
+            end)
+            if not completed then
+                self:applyMemoryUpdates(plan, completed_updates)
+                return false, { memory_updates = completed_updates }
             end
-            if metadata and metadata.partial then
-                return { ok = false, error = tostring(request_error or _("Gemini returned an incomplete response. No memory was saved for that response.")), memory_updates = completed_updates }
+            if type(result) ~= "table" then
+                result = { ok = false, error = _("The summary task returned an unexpected result. No retry was made.") }
             end
-            local parsed, parse_error = self:parseMemoryBatchResponse(response_text, step.units, needs_target_summary)
-            if not parsed then
-                return { ok = false, error = tostring(parse_error), memory_updates = completed_updates }
+            for unused_update, update in ipairs(result.memory_updates or {}) do keep(update) end
+            if not result.ok then
+                return true, { ok = false, error = tostring(result.error), memory_updates = completed_updates }
             end
-            for unused, update in ipairs(parsed.memory_updates or {}) do
-                completed_updates[#completed_updates + 1] = update
-                working_memory[#working_memory + 1] = {
-                    chapter_index = update.chapter_index,
-                    chapter_title = update.chapter_title,
-                    section_index = update.section_index,
-                    section_count = update.section_count,
-                    memory_update = update.memory_update,
-                    quick_note = update.quick_note,
-                    complete = update.section_index == update.section_count,
-                }
-            end
-            if parsed.error then
-                return { ok = false, error = tostring(parsed.error), memory_updates = completed_updates }
-            end
-            if parsed.target_summary then target_summary = parsed.target_summary end
+            -- After the last request the caller saves everything.
+            if request_number < request_count then self:applyMemoryUpdates(plan, completed_updates) end
+            if result.target_summary then target_summary = result.target_summary end
         end
     end
 
     if type(target_summary) ~= "string" or target_summary == "" then
-        return { ok = false, error = _("The memory was processed, but Gemini did not return the selected chapter recap. No retry was made."), memory_updates = completed_updates }
+        return true, { ok = false, error = _("The memory was processed, but Gemini did not return the selected chapter recap. No retry was made."), memory_updates = completed_updates }
     end
-    return { ok = true, summary = target_summary, memory_updates = completed_updates }
+    return true, { ok = true, summary = target_summary, memory_updates = completed_updates }
+end
+
+-- What to say after the reader cancels a catch-up.
+local function stoppedMessage(result)
+    local done, count = {}, 0
+    for unused, update in ipairs(result and result.memory_updates or {}) do
+        if update.section_index == update.section_count and not done[update.chapter_index] then
+            done[update.chapter_index] = true
+            count = count + 1
+        end
+    end
+    if count == 0 then
+        return _("The operation was interrupted. Google may already have received a request. Nothing was retried.")
+    end
+    local chapters = count == 1 and _("1 earlier chapter") or (count .. _(" earlier chapters"))
+    return _("Stopped. Story memory for ") .. chapters
+        .. _(" was saved, so it won't be done again. Google may already have received the last request.")
 end
 
 function M:runMemoryAwareGeneration(api_key, chapter_title, book_title, plan, cache_key)
     self:runGeminiTask{
-        -- Story memory is handled automatically in the background. Keep progress simple.
-        progress_text = _("Generating recap…"),
         log_label = "Book Memory subprocess",
         start_failed = _("KOReader could not start the summary task. No retry was made. Details: "),
-        interrupted = _("The operation was interrupted. Google may already have received a request. Nothing was retried."),
-        work = function()
-            return self:generateMemoryAwareSummary(api_key, plan)
+        interrupted = stoppedMessage,
+        run = function(background)
+            return self:runMemoryPlan(api_key, plan, background)
         end,
         on_done = function(result)
             self:finishMemoryAwareGeneration(result, chapter_title, book_title, plan, cache_key)
