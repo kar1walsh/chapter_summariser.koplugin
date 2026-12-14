@@ -19,6 +19,7 @@ local M = {}
 -- KOReader closes a Menu after any tap on it. These ones stay open underneath
 -- what they open, so Back returns to them. Their Back item and the X close them.
 local function stackedMenu(options)
+    options.is_enable_shortcut = false
     local menu = Menu:new(options)
     menu.onMenuSelect = function(_, item)
         if item.callback then item.callback() end
@@ -48,14 +49,14 @@ function M:addToMainMenu(menu_items)
                 callback = function() self:onChapterSummariserPreviousChapter() end,
             },
             {
-                text = _("This Chapter So Far"),
-                keep_menu_open = true,
-                callback = function() self:onChapterSummariserThisChapterSoFar() end,
-            },
-            {
                 text = _("Summarise Page Range"),
                 keep_menu_open = true,
                 callback = function() self:onChapterSummariserPageRange() end,
+            },
+            {
+                text = _("This Chapter So Far"),
+                keep_menu_open = true,
+                callback = function() self:onChapterSummariserThisChapterSoFar() end,
             },
             {
                 text = _("Settings"),
@@ -503,6 +504,8 @@ function M:openChapterPicker(toc)
     }
 
     menu = Menu:new{
+        -- No Q, W, E… boxes on devices with a keyboard.
+        is_enable_shortcut = false,
         title = _("Summarise A Chapter"),
         subtitle = current_chapter_subtitle,
         item_table = items,

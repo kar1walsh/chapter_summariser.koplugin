@@ -356,3 +356,23 @@ do
     end
     check("on-screen messages are short", table.concat(long, "\n       "), "")
 end
+
+do
+    local p, doc = memorised(four)
+    at(doc, 4)
+    summarise(p, doc, 4)
+    local saved = last("Menu")
+    p:openBookMemoryMenu()
+    local memory = last("Menu")
+    memory:onMenuSelect(item(memory, "Brief Chapter Summary"))
+    local notes = last("Menu")
+    p:onChapterSummariserChooseChapter()
+    for name, menu in pairs({ saved = saved, memory = memory, notes = notes, chapters = last("Menu") }) do
+        check("no keyboard letter boxes on the " .. name .. " list", menu.is_enable_shortcut, false)
+    end
+    local items, names = {}, {}
+    p:addToMainMenu(items)
+    for i, entry in ipairs(items.chapter_summariser.sub_item_table) do names[i] = entry.text end
+    check("Page Range sits above This Chapter So Far", table.concat(names, ", "),
+        "Summarise A Chapter, Book Memory, Summarise Previous Chapter, Summarise Page Range, This Chapter So Far, Settings")
+end

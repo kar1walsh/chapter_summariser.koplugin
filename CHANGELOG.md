@@ -8,6 +8,8 @@
 - Settings is a normal KOReader menu with a tick beside the chosen length.
 - A recap that needs more than 5 Gemini requests asks before starting.
 - Shorter on-screen messages.
+- **Summarise Page Range** now sits above **This Chapter So Far** in the menu.
+- No Q, W, E… letter boxes beside the lists on devices with a keyboard.
 
 ## Unreleased (one set of recap instructions)
 
