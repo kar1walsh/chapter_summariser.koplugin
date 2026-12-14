@@ -54,6 +54,7 @@ end
 -- long chapter sent in sections), it waits here instead, so nothing already
 -- received is requested twice.
 function M:callGemini(api_key, prompt)
+    prompt = self:getLanguageInstruction() .. prompt
     local background = running ~= nil and running.resuming
     local state = self.busy_state
     local attempt = state and state.answered == 0 and state.attempt or 1

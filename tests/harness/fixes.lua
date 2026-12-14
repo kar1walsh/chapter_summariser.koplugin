@@ -30,7 +30,7 @@ check("fallback note keeps the opening and the ending", note(long_recap),
     words(20, "Open") .. " " .. words(20, "Middle") .. " " .. words(15, "Ending"))
 
 local function newPlugin(doc)
-    return Plugin:new{ ui = { document = doc, doc_props = { display_title = "Test Book" },
+    return Plugin:new{ ui = { document = doc, doc_props = { display_title = "Test Book", language = "en" },
                               menu = { registerToMainMenu = function() end } } }
 end
 
@@ -647,4 +647,87 @@ printf '\n__CHAPTER_SUMMARISER_HTTP__200;x\n'
     io.popen = real_popen
     check("the waiting request still works", ok and got or tostring(got), "Plain recap.")
     os.execute("rm -rf '" .. root .. "'")
+end
+
+-- Recap language --------------------------------------------------------------
+local function prompts()
+    local out = {}
+    for _, e in ipairs(LOG) do if e.kind == "gemini" then out[#out + 1] = e.data.prompt end end
+    return out
+end
+local function clearLog() for i = #LOG, 1, -1 do LOG[i] = nil end end
+
+-- Runs every kind of request and returns the prompts that were sent.
+local function everyRequest(language, choice)
+    fresh()
+    clearLog()
+    CONFIG.gemini = function(prompt)
+        if prompt:find("INPUT DATA (JSON):", 1, true) then return memoryGemini(prompt) end
+        return "Text.", nil, { partial = false }
+    end
+    local doc = book(four)
+    local p = reader(doc)
+    p.ui.doc_props.language = language
+    if choice then p:setRecapLanguage(choice) end
+    local story = p:getStoryEntries(p:getTOC(doc))
+    summarise(p, doc, 2)                                                    -- Book Memory and recap
+    p:runSummaryGeneration("KEY", "Title", "Book", { "First half.", "Second half." }) -- long chapter
+    doc.pos = doc:getToc()[3].xpointer:match("%d+") + 2
+    p:openThisChapterSoFar(doc, p:getTOC(doc), story)
+    p:runPageRangeSummary("KEY", "Pages 1", "", "Some pages.")
+    return prompts()
+end
+
+-- How many prompts contain the text.
+local function containing(list, text)
+    local n = 0
+    for _, prompt in ipairs(list) do if prompt:find(text, 1, true) then n = n + 1 end end
+    return n
+end
+
+do
+    local german = everyRequest("de")
+    check("every kind of request was tried", #german, 7)
+    check("a German book: every request asks for German", containing(german, "in German"), #german)
+    check("JSON keys are left alone", containing(german, "keep its keys exactly as written"), #german)
+
+    local english = everyRequest("en")
+    check("an English book: no language instruction at all", containing(english, "OUTPUT LANGUAGE"), 0)
+    local british = everyRequest("en-GB")
+    check("British English counts as English", containing(british, "OUTPUT LANGUAGE"), 0)
+
+    for _, code in ipairs({ "de-DE", "ger", "DEU", "German", "de_AT" }) do
+        check("metadata " .. code .. " means German", containing(everyRequest(code), "in German"), 7)
+    end
+    check("French", containing(everyRequest("fr"), "in French"), 7)
+    check("a code with no name here is passed on",
+        containing(everyRequest("cy"), 'language code "cy"'), 7)
+    for _, missing in ipairs({ "", "und", "mul" }) do
+        check("language '" .. missing .. "' falls back to the book text",
+            containing(everyRequest(missing), "same language as the book text"), 7)
+    end
+    check("no language recorded falls back to the book text",
+        containing(everyRequest(nil), "same language as the book text"), 7)
+
+    check("Always English on a German book asks for English",
+        containing(everyRequest("de", "english"), "in English"), 7)
+    check("Always English on an English book changes nothing",
+        containing(everyRequest("en", "english"), "OUTPUT LANGUAGE"), 0)
+end
+
+do
+    fresh()
+    local doc = book(four)
+    local p = reader(doc)
+    check("book's language is the default", p:getRecapLanguage(), "book")
+    local menu; menu = item({ item_table = p:getSettingsMenuItems() }, "Recap Language")
+    local choices = menu and menu.sub_item_table
+    check("Settings offers two recap languages", choices and #choices, 2)
+    if choices then
+        check("the default is ticked", choices[1].checked_func(), true)
+        choices[2].callback()
+        check("Always English can be chosen", p:getRecapLanguage(), "english")
+        check("and is ticked", choices[2].checked_func(), true)
+    end
+    check("an unknown setting is refused", p:setRecapLanguage("klingon"), false)
 end

@@ -47,7 +47,7 @@ end
 CONFIG.gemini = defaultGemini
 
 local Plugin = dofile(PLUGIN_MAIN)
-local p = Plugin:new{ ui = { document = doc, doc_props = { display_title = "Test Book" },
+local p = Plugin:new{ ui = { document = doc, doc_props = { display_title = "Test Book", language = "en" },
                              menu = { registerToMainMenu = function() end } } }
 local function step(name) LOG[#LOG + 1] = { kind = "STEP", data = name } end
 local function lastShown(kind)
