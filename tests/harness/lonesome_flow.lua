@@ -22,7 +22,7 @@ CONFIG.gemini = function(prompt)
     return "So far: " .. (prompt:match("SOURCE BEGINS\n(.-)\n") or "?"):sub(1, 6)
 end
 local Plugin = dofile(PLUGIN_MAIN)
-local p = Plugin:new{ ui = { document = doc, doc_props = { display_title = "Lonesome Dove" }, menu = { registerToMainMenu = function() end } } }
+local p = Plugin:new{ ui = { document = doc, doc_props = { display_title = "Lonesome Dove", language = "en" }, menu = { registerToMainMenu = function() end } } }
 p.settings:saveSetting("gemini_api_key", "K")
 local function at(title, page) for _, t in ipairs(toc_spec) do if t.title == title then doc.pos = t.off + (page - 1) * PAGE + 5 end end end
 local function last() local w = SHOWN[#SHOWN]; return (w.kind or "") .. ": " .. ((w.title and (w.title .. " | ")) or "") .. tostring(w.text or ""):gsub("\n", " / "):sub(1, 70) end

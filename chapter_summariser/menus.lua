@@ -104,6 +104,19 @@ function M:getSettingsMenuItems()
             callback = function() self:setDetailedSummaryLength(value) end,
         }
     end
+    local languages = {}
+    for unused, choice in ipairs({
+        { "book", _("Book's language") },
+        { "english", _("Always English") },
+    }) do
+        languages[#languages + 1] = {
+            text = choice[2],
+            radio = true,
+            keep_menu_open = true,
+            checked_func = function() return self:getRecapLanguage() == choice[1] end,
+            callback = function() self:setRecapLanguage(choice[1]) end,
+        }
+    end
     return {
         {
             text = _("API Key (Gemini)"),
@@ -113,6 +126,10 @@ function M:getSettingsMenuItems()
         {
             text = _("Detailed Summary Length"),
             sub_item_table = lengths,
+        },
+        {
+            text = _("Recap Language"),
+            sub_item_table = languages,
         },
     }
 end

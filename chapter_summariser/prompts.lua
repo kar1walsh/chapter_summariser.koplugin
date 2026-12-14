@@ -23,6 +23,52 @@ Before returning the recap, silently compare it sentence by sentence with the su
 
 local M = {}
 
+-- Language codes as found in EPUB files: two letters, or the older three.
+local LANGUAGE_NAMES = {
+    Afrikaans = "af afr", Arabic = "ar ara", Bulgarian = "bg bul", Catalan = "ca cat",
+    Chinese = "zh zho chi", Croatian = "hr hrv", Czech = "cs ces cze", Danish = "da dan",
+    Dutch = "nl nld dut", English = "en eng", Estonian = "et est", Finnish = "fi fin",
+    French = "fr fra fre", German = "de deu ger", Greek = "el ell gre", Hebrew = "he heb",
+    Hindi = "hi hin", Hungarian = "hu hun", Icelandic = "is isl ice", Indonesian = "id ind",
+    Irish = "ga gle", Italian = "it ita", Japanese = "ja jpn", Korean = "ko kor",
+    Latvian = "lv lav", Lithuanian = "lt lit", Norwegian = "no nor nb nob nn nno",
+    Persian = "fa fas per", Polish = "pl pol", Portuguese = "pt por", Romanian = "ro ron rum",
+    Russian = "ru rus", Serbian = "sr srp", Slovak = "sk slk slo", Slovenian = "sl slv",
+    Spanish = "es spa", Swedish = "sv swe", Thai = "th tha", Turkish = "tr tur",
+    Ukrainian = "uk ukr", Vietnamese = "vi vie",
+}
+local LANGUAGE_BY_CODE = {}
+for name, codes in pairs(LANGUAGE_NAMES) do
+    LANGUAGE_BY_CODE[name:lower()] = name
+    for code in codes:gmatch("%a+") do LANGUAGE_BY_CODE[code] = name end
+end
+
+-- The language recorded in the book file: its name, or nil when none is usable.
+local function bookLanguage(value)
+    local code = tostring(value or ""):lower():match("^%s*(%a+)")
+    if not code or code == "und" or code == "mul" or code == "zxx" then return nil end
+    if LANGUAGE_BY_CODE[code] then return LANGUAGE_BY_CODE[code] end
+    if #code <= 3 then return 'the language with the language code "' .. code .. '"' end
+    return nil
+end
+
+-- What goes in front of every request, saying which language to write in.
+-- Empty for English books, so their requests are unchanged.
+function M:getLanguageInstruction()
+    local props = self.ui and self.ui.doc_props
+    local language = bookLanguage(props and props.language)
+    if language == "English" then return "" end
+    if self:getRecapLanguage() == "english" then
+        language = "English"
+    elseif not language then
+        language = "the same language as the book text supplied below"
+    end
+    return "OUTPUT LANGUAGE\nWrite all recap and note text, including any headings, in " .. language
+        .. ", whatever language these instructions are in. Keep names as the book spells them. "
+        .. "If JSON is requested, keep its keys exactly as written and write only the text values "
+        .. "in that language.\n\n"
+end
+
 function M:getDetailedSummaryLengthInstruction()
     local value = self:getDetailedSummaryLength()
     if value == "short" then

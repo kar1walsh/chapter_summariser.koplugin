@@ -2,7 +2,7 @@
 
 An EPUB-focused KOReader plugin for readers who want to revisit chapters, keep track of a novel's story, and refresh their memory without leaving the book.
 
-**Current version:** 2.2.0  
+**Current version:** 2.3.0  
 **AI model:** Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`)  
 **Document format:** EPUB
 
@@ -23,6 +23,7 @@ The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Mem
 ## Compatibility
 
 - Designed for KOReader and EPUB books.
+- Version **2.3.0** writes recaps in the book's language, with an Always English setting. Checked by the automated tests and one live German request; not yet tried on a device.
 - Version **2.2.0** makes recaps in the background so you can keep reading, adds Previous and Next chapter buttons, tidies the menus and keeps Book Memory when a book file changes. Tested by the maintainer on **KOReader 2026.07.01** on a **Kindle Paperwhite 4**.
 - Version **2.1.2** makes chapter detection work across many more table-of-contents layouts. It was checked against 152 real EPUBs; see `tests/`.
 - Version **2.1.1** fixes chapter detection in books with numbered chapters under Part headings (such as *Lonesome Dove*). See `COMPATIBILITY.md` for its testing status.
@@ -55,6 +56,8 @@ The project is intended to be discoverable by KOReader community plugin managers
 4. Generate a recap when ready.
 
 In **Settings → Detailed Summary Length**, choose Short (125–175 words), Standard (250–300 words), or Extended (400–450 words). Standard is selected by default. Each option has a deliberately separated target and level of detail: Short aims for about 150 words and includes only the essential story events; Standard aims for about 275 words and gives a balanced account of the main sequence; Extended aims for about 425 words and provides a fuller chronological retelling with more context, significant conversations, clues, and secondary developments. Targets are approximate rather than absolute; a chapter with too little narrative should receive a shorter faithful recap rather than invented or padded content. The preference affects detailed chapter recaps and Summarise Page Range only; Book Memory notes, Brief Chapter Summary, and This Chapter So Far keep their existing lengths.
+
+Recaps, brief notes and Book Memory are written in the book's language, taken from the language recorded in the EPUB; if none is recorded, Gemini is asked to match the book's text. To have them in English whatever the book's language, set **Settings → Recap Language → Always English**. Saved recaps keep the language they were written in until you choose Generate Again. The plugin's menus and messages are in English.
 
 The plugin uses the fixed model ID `gemini-3.5-flash-lite`. The maintainer selected Flash-Lite after testing because it gave more reliable results for this plugin's chapter summaries. The model is not user-selectable in the interface.
 

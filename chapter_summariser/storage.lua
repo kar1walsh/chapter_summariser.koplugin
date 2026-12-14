@@ -60,6 +60,26 @@ function M:setDetailedSummaryLength(value)
     return true
 end
 
+-- "book" (the default) writes in the book's language; "english" always in English.
+function M:getRecapLanguage()
+    if self.settings:readSetting("recap_language") == "english" then return "english" end
+    return "book"
+end
+
+function M:setRecapLanguage(value)
+    if value ~= "book" and value ~= "english" then return false end
+    local ok, err = pcall(function()
+        self.settings:saveSetting("recap_language", value)
+        self.settings:flush()
+    end)
+    if not ok then
+        logger.warn("ChapterSummariser: could not save recap language:", tostring(err))
+        showMessage(_("Could not save the recap language setting. Your previous setting was kept."))
+        return false
+    end
+    return true
+end
+
 function M:getCacheKey(doc, entry)
     local book_id = tostring((doc and doc.file)
         or (self.ui and self.ui.doc_props and self.ui.doc_props.display_title)
