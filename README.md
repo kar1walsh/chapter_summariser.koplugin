@@ -23,6 +23,7 @@ The chapter picker uses `[Recap]` for chapters with a saved full recap and `[Mem
 ## Compatibility
 
 - Designed for KOReader and EPUB books.
+- Version **2.2.0** makes recaps in the background so you can keep reading, adds Previous and Next chapter buttons, tidies the menus and keeps Book Memory when a book file changes. Tested by the maintainer on **KOReader 2026.07.01** on a **Kindle Paperwhite 4**.
 - Version **2.1.2** makes chapter detection work across many more table-of-contents layouts. It was checked against 152 real EPUBs; see `tests/`.
 - Version **2.1.1** fixes chapter detection in books with numbered chapters under Part headings (such as *Lonesome Dove*). See `COMPATIBILITY.md` for its testing status.
 - Version **2.1.0** fixes a stuck "A Gemini operation is already in progress" message and reorganises the code; features and behaviour are otherwise unchanged. 
