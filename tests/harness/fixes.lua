@@ -42,3 +42,46 @@ do
         { { chapter_index = 1, section_index = 1, section_count = 1, memory_update = "Memory.", quick_note = model_note } })
     check("a 60-word note from Gemini is kept whole", p.book_memories.key.chapters["1"].quick_note, model_note)
 end
+
+-- Last chapter and back pages ---------------------------------------------
+local function book(spec)
+    local text, toc = "", {}
+    for i, part in ipairs(spec) do
+        toc[i] = { title = part[1], off = #text, depth = part[3] or 1 }
+        text = text .. part[2] .. "\n\n"
+    end
+    return makeDoc(text, toc)
+end
+local function lastChapterText(doc)
+    local p = newPlugin(doc)
+    local story = p:getStoryEntries(p:getTOC(doc))
+    local text = p:extractChapterText(doc, story[#story], p:findStoryEndBoundary(doc, story, #story))
+    return (text:gsub("%s+", " "))
+end
+local back_pages = { "About the Author", "Acknowledgments", "Author’s Note", "AFTERWORD", "Copyright",
+    "About Stephen King", "By Stephen King", "Excerpt from Doctor Sleep", "Teaser chapter",
+    "From the Author of LATER… Don’t Miss JOYLAND" }
+for _, title in ipairs(back_pages) do
+    check("last chapter stops before " .. title,
+        lastChapterText(book{ { "Chapter 1", "One." }, { "Chapter 2", "Two." }, { title, "Extra." } }), "Two.")
+end
+for _, title in ipairs({ "Coda", "Part Five", "Conclusion", "Until You Sleep" }) do
+    check("last chapter still includes " .. title,
+        lastChapterText(book{ { "Chapter 1", "One." }, { "Chapter 2", "Two." }, { title, "Story." } }),
+        "Two. Story.")
+end
+check("a Notes heading inside the last chapter stays in it",
+    lastChapterText(book{ { "Chapter 1", "One." }, { "Chapter 2", "Two." }, { "Notes", "Inside.", 2 } }),
+    "Two. Inside.")
+
+do
+    local doc = book{ { "Chapter 1", "One." }, { "Chapter 2", string.rep("Two. ", 300) },
+        { "About the Author", string.rep("Bio. ", 600) } }
+    local p = newPlugin(doc)
+    local story = p:getStoryEntries(p:getTOC(doc))
+    doc.pos = #doc.text - 10
+    local index, cutoff, page, pages = p:getThisChapterSoFarPosition(doc, story)
+    check("in the back pages, This Chapter So Far stops at the chapter end",
+        doc:getTextFromXPointers(story[index].xpointer, cutoff):find("Bio", 1, true), nil)
+    check("and never shows a page beyond the chapter", page, pages)
+end
