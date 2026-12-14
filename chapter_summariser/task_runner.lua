@@ -66,7 +66,7 @@ end
 
 local function busyNotice(wait, attempt)
     return _("Google is busy. Trying again in ") .. wait .. _(" s (try ") .. attempt
-        .. _(" of ") .. (#BUSY_WAITS + 1) .. _(").\nTap to stop.")
+        .. _(" of ") .. (#BUSY_WAITS + 1) .. _(").")
 end
 
 -- True (and tells the reader) when another Gemini task is still running.
@@ -138,6 +138,9 @@ function M:runGeminiTask(task)
                     end
                     wait, attempt = result.busy_wait, attempt + 1
                     shown = progress_text .. "\n\n" .. busyNotice(wait, attempt)
+                    if not progress_text:find("Tap to stop", 1, true) then
+                        shown = shown .. "\n" .. _("Tap to stop.")
+                    end
                 end
             end
             local trap_ok, completed, result = pcall(function()

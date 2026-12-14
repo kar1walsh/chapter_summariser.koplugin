@@ -402,6 +402,7 @@ do
     check("the screen says Google is busy while it retries",
         shown[2] and shown[2]:find("Google is busy", 1, true) ~= nil, true)
     check("and which try it is", shown[3] and shown[3]:find("try 3 of 4", 1, true) ~= nil, true)
+    check("'Tap to stop' appears only once", select(2, tostring(shown[2]):gsub("Tap to stop", "")), 1)
     check("then the recap arrives", last("TextViewer") ~= nil and GEMINI_CALLS, 3)
 
     fresh()
