@@ -71,38 +71,88 @@ local function formatSummaryForReader(text)
     return trimText(text)
 end
 
-local function compactQuickNote(text)
-    text = formatSummaryForReader(text)
-    if text == "" then return "" end
-    text = text:gsub("%s+", " ")
+-- Words whose full stop does not end a sentence.
+local ABBREVIATIONS = {
+    mr = true, mrs = true, ms = true, dr = true, st = true, mt = true, jr = true, sr = true,
+    capt = true, col = true, gen = true, lt = true, sgt = true, rev = true, prof = true, vs = true,
+}
+local CLOSERS = { '"', "'", ")", "]", "”", "’" }
 
-    local sentences = {}
-    for sentence in text:gmatch("([^%.!?]+[%.!?]?)") do
-        sentence = trimText(sentence)
-        if sentence ~= "" then sentences[#sentences + 1] = sentence end
-    end
-    if #sentences == 0 then sentences[1] = text end
-
-    local chosen = {}
-    local word_count = 0
-    local max_words = 55
-    for _, sentence in ipairs(sentences) do
-        local words = {}
-        for word in sentence:gmatch("%S+") do words[#words + 1] = word end
-        if word_count + #words <= max_words then
-            chosen[#chosen + 1] = sentence
-            word_count = word_count + #words
-        elseif word_count == 0 then
-            for i = 1, math.min(max_words, #words) do
-                chosen[#chosen + 1] = words[i]
+-- Splits text into sentences without rewriting it: "3.5", "4 A.M.", "Mr. Smith"
+-- and '"Why?" she asked.' stay as written.
+local function splitSentences(text)
+    local sentences, start, pos = {}, 1, 1
+    while true do
+        local first, last = text:find("[%.!?]+", pos)
+        if not first then break end
+        pos = last + 1
+        local matched = true
+        while matched do
+            matched = false
+            for unused, closer in ipairs(CLOSERS) do
+                if text:sub(last + 1, last + #closer) == closer then
+                    last, matched = last + #closer, true
+                end
             end
-            chosen[#chosen + 1] = "…"
-            break
-        else
-            break
         end
+        local after = text:sub(last + 1)
+        local ends_here = (after == "" or after:match("^%s") ~= nil) and not after:match("^%s+%l")
+        if ends_here and text:sub(first, last) == "." then
+            local word = text:sub(start, first - 1):match("[%a%.]+$")
+            if word and (#word == 1 or word:match("%.%a$") or ABBREVIATIONS[word:lower()]) then
+                ends_here = false
+            end
+        end
+        if ends_here then
+            sentences[#sentences + 1] = trimText(text:sub(start, last))
+            start = last + 1
+        end
+        pos = math.max(pos, last + 1)
     end
-    return table.concat(chosen, " ")
+    local rest = trimText(text:sub(start))
+    if rest ~= "" then sentences[#sentences + 1] = rest end
+    return sentences
+end
+
+local function countWords(text)
+    return select(2, text:gsub("%S+", ""))
+end
+
+-- A short reminder of at most max_words words (55 unless told otherwise).
+-- Longer text keeps its opening sentences and its last one, so how the
+-- chapter ends is not lost.
+local function compactQuickNote(text, max_words)
+    max_words = max_words or 55
+    local lines = {}
+    for line in (formatSummaryForReader(text) .. "\n"):gmatch("(.-)\n") do
+        -- Leave out headings such as "THE ARRIVAL".
+        local heading = #line < 80 and line:match("%u%u") and not line:match("%l") and not line:match("[%.!?]")
+        if not heading then lines[#lines + 1] = line end
+    end
+    text = trimText((table.concat(lines, " "):gsub("%s+", " ")))
+    if countWords(text) <= max_words then return text end
+
+    local sentences = splitSentences(text)
+    local ending = sentences[#sentences]
+    local room = max_words - countWords(ending)
+    local chosen = {}
+    for i = 1, #sentences - 1 do
+        local size = countWords(sentences[i])
+        if size > room then break end
+        chosen[#chosen + 1] = sentences[i]
+        room = room - size
+    end
+    if #chosen > 0 then
+        chosen[#chosen + 1] = ending
+        return table.concat(chosen, " ")
+    end
+
+    -- The opening sentence alone is too long: cut at the word limit.
+    for word in text:gmatch("%S+") do
+        chosen[#chosen + 1] = word
+        if #chosen == max_words then break end
+    end
+    return table.concat(chosen, " ") .. " …"
 end
 
 local function estimateInputTokens(text)

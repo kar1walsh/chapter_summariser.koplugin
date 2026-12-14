@@ -317,7 +317,9 @@ function M:applyMemoryUpdates(plan, updates)
                 xpointer = meta.xpointer,
                 source_fingerprint = meta.source_fingerprint,
                 memory_update = table.concat(notes, "\n\n"),
-                quick_note = compactQuickNote(grouped.quick_note or table.concat(notes, "\n\n")),
+                -- Gemini's own note is kept whole (the limit only catches a runaway one).
+                quick_note = grouped.quick_note and compactQuickNote(grouped.quick_note, 90)
+                    or compactQuickNote(table.concat(notes, "\n\n")),
                 complete = complete,
                 section_count = meta.section_count,
                 saved_at = os.time(),
