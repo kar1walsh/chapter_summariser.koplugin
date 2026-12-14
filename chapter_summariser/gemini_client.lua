@@ -2,6 +2,9 @@
 -- Sends the minimal GenerateContent payload: one POST per planned request, with
 -- no streaming, retries, hidden fallbacks, or extra token-count request.
 -- This transport was tested on Kindle. Change it only with on-device testing.
+--
+-- generate() waits for the reply. start()/poll()/cancel() run the same curl
+-- request on its own, so KOReader stays usable while Google answers.
 
 local JSON = require("json")
 local logger = require("logger")
@@ -154,6 +157,52 @@ local function parseStatus(output)
     return body, code, details
 end
 
+local function curlConfig(url, api_key, request_path)
+    -- The API key is kept out of the shell command line in a short-lived config.
+    -- Certificate verification remains enabled; do not add --insecure/-k.
+    return table.concat({
+        "silent",
+        "show-error",
+        'request = "POST"',
+        'header = ' .. curlConfigQuote("Content-Type: application/json"),
+        'header = ' .. curlConfigQuote("Accept: application/json"),
+        'header = ' .. curlConfigQuote("x-goog-api-key: " .. api_key),
+        'header = ' .. curlConfigQuote("Expect:"),
+        'data-binary = ' .. curlConfigQuote("@" .. request_path),
+        'url = ' .. curlConfigQuote(url),
+        "",
+    }, "\n")
+end
+
+local WRITE_OUT = "\\n" .. STATUS_MARKER .. "%{http_code};dns=%{time_namelookup};tcp=%{time_connect};tls=%{time_appconnect};upload=%{size_upload};ttfb=%{time_starttransfer};total=%{time_total};ip=%{remote_ip}\\n"
+
+-- Exactly one POST. No retry, redirect, transport switch, or fallback.
+-- The 180-second cap is passed directly to curl and not read from .curlrc.
+local function curlCommand(curl_path, config_path, headers_path)
+    return shellQuote(curl_path)
+        .. " --disable --config " .. shellQuote(config_path)
+        .. " --ipv4 --http1.1 --connect-timeout 20 --max-time 180"
+        .. " --dump-header " .. shellQuote(headers_path)
+        .. " --write-out " .. shellQuote(WRITE_OUT)
+end
+
+-- Turns what curl printed into the values generate() works with.
+local function curlReply(output, stderr_text, headers_text, exit_reason)
+    local response_body, status_code, timings = parseStatus(output)
+    if not status_code then
+        local detail = stderr_text ~= "" and stderr_text or tostring(exit_reason or "No HTTP status received")
+        if timings and timings ~= "" then detail = detail .. " | timings: " .. timings end
+        return nil, nil, "The Kindle did not receive an HTTP response. " .. detail, response_body
+    end
+    return response_body, status_code, nil, nil, {
+        stderr = stderr_text,
+        headers = headers_text,
+        timings = timings,
+        exit_reason = exit_reason,
+        response_bytes = #response_body,
+    }
+end
+
 local function requestWithCurl(curl_path, url, api_key, request_body)
     local request_path, err1 = makeTempPath()
     if not request_path then return nil, nil, err1 end
@@ -168,31 +217,11 @@ local function requestWithCurl(curl_path, url, api_key, request_body)
     local ok_body, body_err = writeFile(request_path, request_body)
     if not ok_body then removeFiles(paths); return nil, nil, "Could not prepare the chapter request: " .. tostring(body_err) end
 
-    -- The API key is kept out of the shell command line in a short-lived config.
-    -- Certificate verification remains enabled; do not add --insecure/-k.
-    local config = table.concat({
-        "silent",
-        "show-error",
-        'request = "POST"',
-        'header = ' .. curlConfigQuote("Content-Type: application/json"),
-        'header = ' .. curlConfigQuote("Accept: application/json"),
-        'header = ' .. curlConfigQuote("x-goog-api-key: " .. api_key),
-        'header = ' .. curlConfigQuote("Expect:"),
-        'data-binary = ' .. curlConfigQuote("@" .. request_path),
-        'url = ' .. curlConfigQuote(url),
-        "",
-    }, "\n")
+    local config = curlConfig(url, api_key, request_path)
     local ok_config, config_err = writeFile(config_path, config)
     if not ok_config then removeFiles(paths); return nil, nil, "Could not prepare the Gemini request: " .. tostring(config_err) end
 
-    -- Exactly one POST. No retry, redirect, transport switch, or fallback.
-    -- The 180-second cap is passed directly to curl and not read from .curlrc.
-    local writeout = "\\n" .. STATUS_MARKER .. "%{http_code};dns=%{time_namelookup};tcp=%{time_connect};tls=%{time_appconnect};upload=%{size_upload};ttfb=%{time_starttransfer};total=%{time_total};ip=%{remote_ip}\\n"
-    local command = shellQuote(curl_path)
-        .. " --disable --config " .. shellQuote(config_path)
-        .. " --ipv4 --http1.1 --connect-timeout 20 --max-time 180"
-        .. " --dump-header " .. shellQuote(headers_path)
-        .. " --write-out " .. shellQuote(writeout)
+    local command = curlCommand(curl_path, config_path, headers_path)
         .. " 2>" .. shellQuote(stderr_path)
 
     local popen_ok, pipe = pcall(io.popen, command, "r")
@@ -206,19 +235,7 @@ local function requestWithCurl(curl_path, url, api_key, request_body)
     local headers_text = readFile(headers_path)
     removeFiles(paths)
 
-    local response_body, status_code, timings = parseStatus(output)
-    if not status_code then
-        local detail = stderr_text ~= "" and stderr_text or tostring(close_code or close_reason or "No HTTP status received")
-        if timings and timings ~= "" then detail = detail .. " | timings: " .. timings end
-        return nil, nil, "The Kindle did not receive an HTTP response. " .. detail, response_body
-    end
-    return response_body, status_code, nil, nil, {
-        stderr = stderr_text,
-        headers = headers_text,
-        timings = timings,
-        exit_reason = close_reason or close_code,
-        response_bytes = #response_body,
-    }
+    return curlReply(output, stderr_text, headers_text, close_reason or close_code)
 end
 
 local function requestWithLuaSec(url, api_key, request_body, timeout_seconds)
@@ -249,7 +266,9 @@ local function requestWithLuaSec(url, api_key, request_body, timeout_seconds)
     return body, tonumber(code), nil, nil, { headers = headers or {}, response_bytes = #body }
 end
 
-function GeminiClient.generate(api_key, model, prompt)
+local interpret
+
+local function prepare(api_key, model, prompt)
     if type(api_key) ~= "string" or api_key == "" then return nil, "The Gemini API key is missing." end
     if type(prompt) ~= "string" or prompt == "" then return nil, "There is no chapter text to summarise. Nothing was sent." end
 
@@ -270,7 +289,12 @@ function GeminiClient.generate(api_key, model, prompt)
         return nil, "Could not prepare the Gemini request. Nothing was sent."
     end
 
-    local url = "https://generativelanguage.googleapis.com/v1beta/models/" .. model .. ":generateContent"
+    return "https://generativelanguage.googleapis.com/v1beta/models/" .. model .. ":generateContent", request_body
+end
+
+function GeminiClient.generate(api_key, model, prompt)
+    local url, request_body = prepare(api_key, model, prompt)
+    if not url then return nil, request_body end
     local curl = findCurl()
     local body, code, err, partial_body, diagnostics
     if curl then
@@ -280,7 +304,10 @@ function GeminiClient.generate(api_key, model, prompt)
         logger.warn("ChapterSummariser: curl unavailable; using LuaSec for one GenerateContent request")
         body, code, err, partial_body, diagnostics = requestWithLuaSec(url, api_key, request_body, 180)
     end
+    return interpret(body, code, err, partial_body, diagnostics)
+end
 
+function interpret(body, code, err, partial_body, diagnostics)
     if err then
         local partial = partial_body or body
         local parsed = decodeJson(partial or "")
@@ -331,6 +358,106 @@ function GeminiClient.generate(api_key, model, prompt)
         return summary, "Gemini returned a recap but stopped with finish reason " .. reason .. ". The recap may be incomplete; no retry was made.", { partial = true, usage = metadata.usage }
     end
     return summary, nil, { partial = false, usage = metadata and metadata.usage, model_version = metadata and metadata.model_version }
+end
+
+-- Background requests ---------------------------------------------------------
+-- One curl call that runs on its own, in its own short-lived folder. The shell
+-- removes the config (with the key) when curl ends, and writes "done" last.
+
+local JOB_FILES = { "cfg", "body", "resp", "status", "headers", "err", "pid", "done", "stop" }
+local job_counter = 0
+
+local function jobsFolder()
+    return require("datastorage"):getDataDir() .. "/cache/chapter_summariser"
+end
+
+local function removeFolder(folder)
+    for _, name in ipairs(JOB_FILES) do pcall(os.remove, folder .. "/" .. name) end
+    pcall(os.remove, folder)
+end
+
+-- Folders left behind because KOReader was closed mid-request.
+local function sweepOldFolders(base)
+    local ok, pipe = pcall(io.popen, "ls -1 " .. shellQuote(base) .. " 2>/dev/null", "r")
+    if not ok or not pipe then return end
+    local names = {}
+    for name in pipe:lines() do names[#names + 1] = name end
+    pcall(function() pipe:close() end)
+    for _, name in ipairs(names) do
+        local started = name:match("^job%-(%d+)%-%d+$")
+        if started and os.time() - tonumber(started) > 600 then removeFolder(base .. "/" .. name) end
+    end
+end
+
+function GeminiClient.canRunInBackground()
+    return findCurl() ~= nil
+end
+
+-- Returns a job for poll() and cancel(), or nil and what went wrong.
+-- options (tests only): curl = path to curl, dir = where the job folders go.
+function GeminiClient.start(api_key, model, prompt, options)
+    options = options or {}
+    local url, request_body = prepare(api_key, model, prompt)
+    if not url then return nil, request_body end
+    local curl = options.curl or findCurl()
+    if not curl then return nil, "curl was not found on this device. Nothing was sent." end
+
+    local base = options.dir or jobsFolder()
+    sweepOldFolders(base)
+    job_counter = job_counter + 1
+    local folder = base .. "/job-" .. os.time() .. "-" .. job_counter
+    os.execute("mkdir -p " .. shellQuote(base) .. " && mkdir -m 700 " .. shellQuote(folder))
+    local job = { folder = folder }
+    for _, name in ipairs(JOB_FILES) do job[name] = folder .. "/" .. name end
+
+    local ok, write_err = writeFile(job.body, request_body)
+    if ok then ok, write_err = writeFile(job.cfg, curlConfig(url, api_key, job.body)) end
+    if not ok then
+        removeFolder(folder)
+        return nil, "Could not prepare the Gemini request. Nothing was sent. " .. tostring(write_err)
+    end
+
+    -- The stop file covers a cancel that comes before the pid has been saved.
+    local stopped = "[ -e " .. shellQuote(job.stop) .. " ]"
+    local command = "( umask 077; " .. stopped .. " || { "
+        .. curlCommand(curl, job.cfg, job.headers)
+        .. " -o " .. shellQuote(job.resp)
+        .. " >" .. shellQuote(job.status) .. " 2>" .. shellQuote(job.err)
+        .. " & echo $! > " .. shellQuote(job.pid)
+        .. "; " .. stopped .. " && kill $!"
+        .. "; wait $!; rc=$?; rm -f " .. shellQuote(job.cfg)
+        .. "; echo $rc > " .. shellQuote(job.done) .. "; }"
+        .. "; " .. stopped .. " && rm -rf " .. shellQuote(folder)
+        .. " ) >/dev/null 2>&1 &"
+    logger.info("ChapterSummariser: sending one GenerateContent JSON request via curl, in the background")
+    os.execute(command)
+    return job
+end
+
+-- false while curl is still running; otherwise true, then exactly what
+-- generate() would have returned. The job's files are removed.
+function GeminiClient.poll(job)
+    local exit_code = trim(readFile(job.done))
+    if exit_code == "" then return false end
+    local body, code, err, partial_body, diagnostics = curlReply(
+        readFile(job.resp) .. readFile(job.status), trim(readFile(job.err)),
+        readFile(job.headers), "curl exit code " .. exit_code)
+    removeFolder(job.folder)
+    return true, interpret(body, code, err, partial_body, diagnostics)
+end
+
+function GeminiClient.cancel(job)
+    if readFile(job.done) ~= "" then
+        removeFolder(job.folder) -- curl has already ended; its pid may be reused
+        return
+    end
+    writeFile(job.stop, "1")
+    local pid = trim(readFile(job.pid)):match("^%d+$")
+    pcall(os.remove, job.cfg)
+    if pid then
+        os.execute("kill " .. pid .. " 2>/dev/null")
+        removeFolder(job.folder)
+    end
 end
 
 return GeminiClient

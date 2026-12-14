@@ -126,6 +126,7 @@ local function savedChapters(p, doc)
 end
 local function lastMessage()
     for i = #SHOWN, 1, -1 do if SHOWN[i].kind == "InfoMessage" then return SHOWN[i].text end end
+    return nil
 end
 
 do
@@ -283,7 +284,7 @@ do
     fresh()
     local p = reader(book(four))
     local items = {}; p:addToMainMenu(items)
-    local settings = item({ item_table = items.chapter_summariser.sub_item_table }, "Settings")
+    local settings = item({ item_table = items.chapter_summariser.sub_item_table_func() }, "Settings")
     local length = settings.sub_item_table and item({ item_table = settings.sub_item_table }, "Detailed Summary Length")
     local choices = length and length.sub_item_table
     check("Settings is a normal KOReader submenu", choices ~= nil, true)
@@ -372,7 +373,7 @@ do
     end
     local items, names = {}, {}
     p:addToMainMenu(items)
-    for i, entry in ipairs(items.chapter_summariser.sub_item_table) do names[i] = entry.text end
+    for i, entry in ipairs(items.chapter_summariser.sub_item_table_func()) do names[i] = entry.text end
     check("Page Range sits above This Chapter So Far", table.concat(names, ", "),
         "Summarise A Chapter, Book Memory, Summarise Previous Chapter, Summarise Page Range, This Chapter So Far, Settings")
 end
@@ -442,3 +443,208 @@ do
     check("a busy reply partway through never repeats finished sections", GEMINI_CALLS, 4)
 end
 CONFIG.dismiss = false
+
+-- Recaps that run while the reader carries on reading ------------------------
+local function find(items, label)
+    for _, item in ipairs(items or {}) do
+        local text = item.text_func and item.text_func() or item.text
+        if text and text:find(label, 1, true) then return item, text end
+    end
+end
+local function menuItem(p, label)
+    local menu = {}; p:addToMainMenu(menu)
+    local entry = menu.chapter_summariser
+    return find(entry.sub_item_table_func and entry.sub_item_table_func() or entry.sub_item_table, label)
+end
+local function shownLast(kind)
+    for i = #SHOWN, 1, -1 do if SHOWN[i].kind == kind then return SHOWN[i] end end
+end
+local function background(spec)
+    fresh()
+    CONFIG.background, CONFIG.hold = true, false
+    for i = #SCHEDULED, 1, -1 do SCHEDULED[i] = nil end
+    STANDBY, CANCELLED = 0, 0
+    local doc = book(spec or four)
+    return reader(doc), doc
+end
+
+do
+    local p, doc = background()
+    CONFIG.hold = true
+    local progress = 0
+    CONFIG.dismiss = function() progress = progress + 1; return false end
+    summarise(p, doc, 1)
+    check("starting a recap shows no blocking screen", progress, 0)
+    check("it says to carry on reading", tostring(lastMessage()):find("Carry on reading", 1, true) ~= nil, true)
+    check("the device is kept awake", STANDBY, 1)
+    check("the menu can stop it", menuItem(p, "Stop generating (Chapter 1") ~= nil, true)
+    summarise(p, doc, 2)
+    check("a second request is refused", tostring(lastMessage()):find("already being generated", 1, true) ~= nil, true)
+    check("and sends nothing", GEMINI_CALLS, 1)
+    CONFIG.hold = false
+    runScheduled()
+    check("when done it asks, rather than taking over the page", shownLast("TextViewer"), nil)
+    local box = shownLast("ConfirmBox")
+    check("with a Recap ready box", box and box.text:find("Recap ready", 1, true) ~= nil, true)
+    check("the device may sleep again", STANDBY, 0)
+    check("the menu no longer offers Stop", menuItem(p, "Stop generating"), nil)
+    check("and offers the recap", menuItem(p, "Read recap: Chapter 1") ~= nil, true)
+    box.ok_callback()
+    check("Read now opens it", shownLast("TextViewer") ~= nil, true)
+    check("after which the menu item goes", menuItem(p, "Read recap"), nil)
+end
+
+do
+    local p, doc = background()
+    summarise(p, doc, 1)
+    runScheduled()
+    menuItem(p, "Read recap").callback()
+    check("Later: the recap opens from the menu", shownLast("TextViewer") ~= nil, true)
+end
+
+do
+    local p, doc = background()
+    summarise(p, doc, 4)
+    runScheduled(2) -- two chapters finish
+    menuItem(p, "Stop generating (Chapter 4, 3 of 4)").callback()
+    local calls = GEMINI_CALLS
+    runScheduled()
+    check("stopping cancels the request", CANCELLED, 1)
+    check("sends no more", GEMINI_CALLS, calls)
+    check("keeps the finished chapters", savedChapters(p, doc), "1,2")
+    check("says what was saved", tostring(lastMessage()):find("2 earlier chapters", 1, true) ~= nil, true)
+    check("and lets the device sleep", STANDBY, 0)
+    CONFIG.gemini = memoryGemini
+    summarise(p, doc, 4)
+    runScheduled()
+    check("a new request can start afterwards", savedChapters(p, doc), "1,2,3,4")
+end
+
+do
+    local p, doc = background()
+    CONFIG.gemini = busyThen(2, memoryGemini)
+    summarise(p, doc, 1)
+    runScheduled(1)
+    check("the menu says Google is busy", menuItem(p, "Google busy, try 2 of 4") ~= nil, true)
+    local slept = 0
+    for _, e in ipairs(LOG) do if e.kind == "sleep" then slept = slept + 1 end end
+    runScheduled()
+    local after = 0
+    for _, e in ipairs(LOG) do if e.kind == "sleep" then after = after + 1 end end
+    check("waiting never freezes KOReader", after - slept, 0)
+    check("and the recap arrives", GEMINI_CALLS == 3 and shownLast("ConfirmBox") ~= nil, true)
+end
+
+do
+    local p, doc = background()
+    summarise(p, doc, 1)
+    CONFIG.hold = true
+    -- The reader closes the book and opens KOReader's plugin again elsewhere,
+    -- which saves something of its own while the request is still out.
+    p.ui.document = nil
+    local elsewhere = book(four)
+    elsewhere.file = "/books/Another.epub"
+    local other = newPlugin(elsewhere)
+    other:saveSummaryToCache("other-key", "Another book's recap.", "Elsewhere", "Other", "fp")
+    CONFIG.hold = false
+    runScheduled()
+    shownLast("ConfirmBox").ok_callback()
+    local saved = newPlugin(elsewhere).summary_cache
+    local count = 0
+    for _ in pairs(saved) do count = count + 1 end
+    check("a recap finishing later overwrites nothing saved meanwhile", count, 2)
+    local viewer = shownLast("TextViewer")
+    check("it still opens after the book closed", viewer ~= nil, true)
+    check("without chapter buttons for a book that isn't open", viewer and viewer.buttons_table, nil)
+end
+
+do
+    local p, doc = background()
+    CONFIG.gemini = function() return nil, "No internet." end
+    summarise(p, doc, 1)
+    runScheduled()
+    check("a failure is reported", tostring(lastMessage()):find("No internet", 1, true) ~= nil, true)
+    check("and frees everything", STANDBY == 0 and menuItem(p, "Stop generating") == nil, true)
+end
+
+do
+    local p, doc = background()
+    doc.pos = 8
+    CONFIG.gemini = function() return "So far.", nil, { partial = false } end
+    local story = p:getStoryEntries(p:getTOC(doc))
+    p:openThisChapterSoFar(doc, p:getTOC(doc), story)
+    runScheduled()
+    check("This Chapter So Far also waits to be asked for", shownLast("TextViewer"), nil)
+    check("and is offered in the menu", menuItem(p, "Read recap: This Chapter So Far") ~= nil, true)
+end
+CONFIG.background = false
+
+-- The real background request, against a stand-in for curl --------------------
+do
+    local Client = dofile(PLUGIN_MAIN:gsub("main%.lua$", "chapter_summariser/gemini_client.lua"))
+    local root = os.tmpname() .. ".d"
+    os.execute("mkdir -p '" .. root .. "'")
+    local function fakeCurl(name, body)
+        local path = root .. "/" .. name
+        local f = io.open(path, "w")
+        f:write("#!/bin/sh\n" .. [[
+while [ $# -gt 0 ]; do [ "$1" = "-o" ] && out="$2"; shift; done
+]] .. body)
+        f:close()
+        os.execute("chmod +x '" .. path .. "'")
+        return path
+    end
+    local function exists(path) local f = io.open(path); if f then f:close() end; return f ~= nil end
+    local function await(job)
+        for _ = 1, 200 do
+            local result = { Client.poll(job) }
+            if result[1] then return unpack(result, 2) end
+            os.execute("sleep 0.05")
+        end
+    end
+    local good = fakeCurl("good", [[
+sleep 0.4
+printf '{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"Recap."}]}}]}' > "$out"
+printf '\n__CHAPTER_SUMMARISER_HTTP__200;x\n'
+]])
+    local job = Client.start("SECRET", "model", "Prompt", { curl = good, dir = root .. "/jobs" })
+    check("start returns before the reply", job ~= nil and Client.poll(job), false)
+    check("the reply arrives", (await(job)), "Recap.")
+    check("and the job folder, key and all, is removed", exists(job.folder .. "/body"), false)
+
+    local busy = fakeCurl("busy", [[
+printf '{"error":{"message":"busy"}}' > "$out"
+printf '\n__CHAPTER_SUMMARISER_HTTP__503;x\n'
+]])
+    local text, err, metadata = await(Client.start("SECRET", "model", "Prompt", { curl = busy, dir = root .. "/jobs" }))
+    check("a busy reply is reported as before", text == nil and metadata and metadata.http_status, 503)
+
+    local slow = fakeCurl("slow", "sleep 2; touch '" .. root .. "/finished'\n")
+    job = Client.start("SECRET", "model", "Prompt", { curl = slow, dir = root .. "/jobs" })
+    os.execute("sleep 0.3")
+    Client.cancel(job)
+    os.execute("sleep 0.3")
+    check("cancel removes the key", exists(job.folder .. "/cfg"), false)
+    check("and leaves nothing behind", exists(job.folder .. "/body"), false)
+
+    -- The ordinary, waiting request goes through the same curl settings.
+    local plain = fakeCurl("plain", [[
+printf '{"candidates":[{"finishReason":"STOP","content":{"parts":[{"text":"Plain recap."}]}}]}'
+printf '\n__CHAPTER_SUMMARISER_HTTP__200;x\n'
+]])
+    -- The test Lua has no io.popen, so it is stood in for here.
+    local real_popen = io.popen
+    io.popen = function(command)
+        if command:find("command -v curl", 1, true) then
+            return { read = function() return plain end, close = function() return true end }
+        end
+        local out = root .. "/popen.out"
+        os.execute(command .. " >'" .. out .. "'")
+        local f = io.open(out, "rb")
+        return { read = function() return f:read("*a") end, close = function() return f:close() end }
+    end
+    local ok, got = pcall(Client.generate, "SECRET", "model", "Prompt")
+    io.popen = real_popen
+    check("the waiting request still works", ok and got or tostring(got), "Plain recap.")
+    os.execute("rm -rf '" .. root .. "'")
+end

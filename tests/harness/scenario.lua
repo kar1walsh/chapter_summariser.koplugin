@@ -75,13 +75,13 @@ local function settings(label, choice)
         for _, it in ipairs(list) do if it.text:find(text, 1, true) then return it end end
         error("no setting " .. text)
     end
-    local found = find(find(menu.chapter_summariser.sub_item_table, "Settings").sub_item_table, label)
+    local found = find(find(menu.chapter_summariser.sub_item_table_func(), "Settings").sub_item_table, label)
     return choice and find(found.sub_item_table, choice) or found
 end
 
 step("main menu")
 local items = {}; p:addToMainMenu(items)
-for _, it in ipairs(items.chapter_summariser.sub_item_table) do LOG[#LOG + 1] = { kind = "menuitem", data = it.text } end
+for _, it in ipairs(items.chapter_summariser.sub_item_table_func()) do LOG[#LOG + 1] = { kind = "menuitem", data = it.text } end
 
 step("no api key"); at("Chapter 3", 700); p:onChapterSummariserThisChapterSoFar()
 step("save api key"); CONFIG.input_text = "  KEY123  "; settings("API Key").callback()
