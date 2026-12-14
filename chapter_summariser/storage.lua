@@ -178,12 +178,63 @@ function M:saveBookMemories()
     return true
 end
 
+-- The book file (or its table of contents) is not the one the memory was made
+-- from. A note is reused only for a chapter whose text is exactly the same, at
+-- whatever position it now has. The others are set aside, not deleted, so they
+-- come back if the earlier file or table of contents does.
+function M:rematchBookMemory(doc, toc, record)
+    local pool, waiting = {}, 0
+    for unused, set in ipairs({ record.parked or {}, record.chapters or {} }) do
+        for unused_key, item in pairs(set) do
+            local fingerprint = type(item) == "table" and item.source_fingerprint
+            if fingerprint then
+                if not pool[fingerprint] then waiting = waiting + 1 end
+                pool[fingerprint] = item
+            end
+        end
+    end
+
+    local chapters = {}
+    local story_entries = waiting > 0 and self:getStoryEntries(toc) or {}
+    for index, story_entry in ipairs(story_entries) do
+        if waiting == 0 then break end
+        local ends = { (self:findStoryEndBoundary(doc, story_entries, index)) }
+        -- Older versions read the last chapter through to the end of the file.
+        if story_entry.back_pages_xpointer then ends[2] = (self:findStoryEndBoundary(doc, nil, 0)) end
+        for unused, end_xpointer in ipairs(ends) do
+            local text = self:extractChapterText(doc, toc[story_entry.toc_index], end_xpointer)
+            local fingerprint = text and fingerprintText(text)
+            local item = fingerprint and pool[fingerprint]
+            if item then
+                item.chapter_index, item.title, item.xpointer = index, story_entry.title, story_entry.xpointer
+                chapters[tostring(index)] = item
+                pool[fingerprint] = nil
+                waiting = waiting - 1
+                break
+            end
+        end
+    end
+    record.chapters, record.parked = chapters, pool
+end
+
+-- The saved memory for this book, brought up to date with the file, or nil.
+function M:findBookMemoryRecord(doc, toc)
+    local book_key, signature = self:getBookMemoryIdentity(doc, toc)
+    local record = self.book_memories and self.book_memories[book_key]
+    if type(record) ~= "table" or record.version ~= MEMORY_VERSION then return nil, book_key, signature end
+    if record.signature ~= signature then
+        self:rematchBookMemory(doc, toc, record)
+        record.signature = signature
+        self:saveBookMemories()
+    end
+    return record, book_key, signature
+end
+
 function M:getBookMemoryRecord(doc, toc)
-    local book_key, signature, path = self:getBookMemoryIdentity(doc, toc)
     self.book_memories = self.book_memories or {}
-    local record = self.book_memories[book_key]
-    local changed = false
-    if type(record) ~= "table" or record.signature ~= signature or record.version ~= MEMORY_VERSION then
+    local record, book_key, signature = self:findBookMemoryRecord(doc, toc)
+    if not record then
+        local unused_key, unused_signature, path = self:getBookMemoryIdentity(doc, toc)
         record = {
             version = MEMORY_VERSION,
             signature = signature,
@@ -193,12 +244,11 @@ function M:getBookMemoryRecord(doc, toc)
             updated_at = os.time(),
         }
         self.book_memories[book_key] = record
-        changed = true
+        self:saveBookMemories()
     elseif type(record.chapters) ~= "table" then
         record.chapters = {}
-        changed = true
+        self:saveBookMemories()
     end
-    if changed then self:saveBookMemories() end
     return book_key, record
 end
 

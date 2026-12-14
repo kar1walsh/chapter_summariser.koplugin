@@ -24,7 +24,7 @@ def("datastorage", { getSettingsDir = function() return "/fake/settings" end })
 def("device", { isKindle = function() return false end,
                 screen = { getWidth = function() return 1000 end } })
 def("ffi/util", { sleep = function(seconds) log("sleep", seconds) end })
-def("lfs", { attributes = function(path) return { size = 12345, modification = 1700000000 } end })
+def("lfs", { attributes = function(path) return { size = 12345, modification = CONFIG.mtime or 1700000000 } end })
 
 local SETTINGS_STORE = {}
 SETTINGS_STORE_REF = SETTINGS_STORE

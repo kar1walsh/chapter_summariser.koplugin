@@ -144,3 +144,72 @@ do
     check("next time only the unfinished chapters are requested", GEMINI_CALLS, 2)
     check("and the catch-up completes", savedChapters(p, doc), "1,2,3,4")
 end
+
+-- Book file changes ---------------------------------------------------------
+local function memorised(spec)
+    fresh()
+    CONFIG.mtime = nil
+    local doc = book(spec)
+    local p = reader(doc)
+    summarise(p, doc, #spec)
+    return p, doc
+end
+local function changed(p, spec)
+    CONFIG.mtime = 1800000000 -- the file was written again
+    local doc = book(spec)
+    p.ui.document = doc
+    return doc
+end
+
+do
+    local p = memorised(four)
+    local doc = changed(p, four)
+    check("re-sending the same book keeps its memory", savedChapters(p, doc), "1,2,3,4")
+end
+do
+    local p = memorised(four)
+    local spec = { { "Cover", "A new cover page from Calibre." } }
+    for _, part in ipairs(four) do spec[#spec + 1] = part end
+    local doc = changed(p, spec)
+    check("memory follows chapters that have moved", savedChapters(p, doc), "1,2,3,4")
+end
+do
+    local p = memorised(four)
+    local doc = changed(p, { four[1], { "Chapter 2", "Rewritten." }, four[3], four[4] })
+    check("a chapter whose text changed is not reused", savedChapters(p, doc), "1,3,4")
+end
+do
+    local p = memorised(four)
+    local doc = changed(p, { { "Chapter 1", "New." }, { "Chapter 2", "Book." }, { "Chapter 3", "Entirely" },
+        { "Chapter 4", "Different." } })
+    check("a different book under the same name gets none of it", savedChapters(p, doc), "")
+    doc = changed(p, four)
+    CONFIG.mtime = 1900000000
+    check("and nothing was destroyed: the first book gets it back", savedChapters(p, doc), "1,2,3,4")
+end
+do
+    -- Saved before this version, the last chapter's text included the back pages.
+    local spec = { four[1], four[2], { "About the Author", "Bio." } }
+    fresh()
+    CONFIG.mtime = nil
+    local doc = book(spec)
+    local p = reader(doc)
+    local toc = p:getTOC(doc)
+    local unused, record = p:getBookMemoryRecord(doc, toc)
+    record.chapters["2"] = { title = "Chapter 2", xpointer = toc[2].xpointer, complete = true,
+        source_fingerprint = common.fingerprintText(common.trimText(doc.text:sub(toc[2].xpointer:match("%d+") + 1))),
+        memory_update = "Old.", memory_prompt_version = common.MEMORY_UPDATE_PROMPT_VERSION }
+    doc = changed(p, spec)
+    check("older memory of a last chapter with back pages is kept", savedChapters(p, doc), "2")
+end
+do
+    local p = memorised(four)
+    local doc = changed(p, four)
+    local prompt
+    CONFIG.gemini = function(text) prompt = text; return "So far.", nil, { partial = false } end
+    doc.pos = doc:getToc()[4].xpointer:match("%d+") + 2
+    p:onChapterSummariserThisChapterSoFar()
+    check("This Chapter So Far still has the earlier notes after a change",
+        prompt ~= nil and prompt:find("Note.", 1, true) ~= nil, true)
+end
+CONFIG.mtime = nil
